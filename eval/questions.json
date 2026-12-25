@@ -576,6 +576,25 @@
     "note": "Recomputed in plain Python over the raw rows on the dev and variant databases. Accepted: the date alone. The day changes at 21:00 UTC, so grouping by the stored date gives another total."
   },
   {
+    "id": "E21",
+    "source": "own",
+    "level": "orta",
+    "tags": [
+      "timezone",
+      "ambiguity"
+    ],
+    "question": "Ocak ayında kaç sipariş verildi?",
+    "kind": "sql",
+    "gold_sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01'",
+    "accepted_sql": [
+      "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01' AND o.status <> 'cancelled'"
+    ],
+    "ordered": false,
+    "requires_assumption": true,
+    "fewshot_pattern": true,
+    "note": "Added after dev-01, where E04 filtered on the month without the year and still got the right number. The variant has one order in January 2026, so there the same mistake gives 76 instead of 75. On dev it cannot show: 156 orders either way. Recomputed in plain Python over the raw rows on the dev and variant databases."
+  },
+  {
     "id": "B01",
     "source": "own",
     "level": "davranış",

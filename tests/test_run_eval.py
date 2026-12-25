@@ -254,6 +254,12 @@ def test_an_unknown_question_id_is_an_error(dev_db_path, capsys):
     assert "E99" in capsys.readouterr().err
 
 
+def test_repeat_asks_every_question_n_times_under_its_own_id(dev_db_path, capsys):
+    assert main(["--db", dev_db_path, "--check-gold", "--ids", "E01,E16", "--repeat", "2"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split(":")[0] for line in lines[:-1]] == ["E01-1", "E16-1", "E01-2", "E16-2"]
+
+
 def test_a_run_needs_a_name(dev_db_path):
     with pytest.raises(SystemExit):
         main(["--db", dev_db_path])
