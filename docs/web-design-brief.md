@@ -67,7 +67,7 @@ What the look consists of:
 | State | What the employee sees |
 |---|---|
 | First run | A heading and one sentence above the examples, shown while the thread is empty |
-| Waiting | The question bubble, then a soft line that counts the seconds: "Yanıt hazırlanıyor… 4 sn". The composer is disabled |
+| Waiting | The question bubble, then a soft line that counts the seconds: "Yanıt hazırlanıyor… 4 sn". The composer and the examples are disabled |
 | `answered` | Green pill "Yanıtlandı", the answer, the rows, the SQL, the cost line |
 | `clarified` | Amber pill "Netleştirme gerekli" and the question the assistant asks back. The notice appears above the composer |
 | `refused` | Soft red pill "Reddedildi" and the reason |
@@ -77,6 +77,8 @@ What the look consists of:
 | More rows than fit | The rows box scrolls inside itself, with the column names fixed at its top. Past 100 rows a note says how many are shown |
 | A wide result | The rows box scrolls sideways inside itself. The page never does |
 | An empty cell | "NULL", muted and italic |
+
+Every reply from the assistant ends with the cost line, whatever its outcome. A request that was not accepted has none, because nothing ran.
 
 A refusal or a failure keeps a full reply in the thread. It is never dimmed, collapsed or removed.
 
@@ -116,11 +118,11 @@ A refusal or a failure keeps a full reply in the thread. It is never dimmed, col
 - No inline `<style>` and no `style` attribute: the content security policy blocks both, and the page would lose its styling without an error on screen. Every visual rule is in `style.css`. The script changes class names and the `hidden` attribute.
 - Every value is written with `textContent`. Line breaks in an answer are shown by CSS, not by markup.
 - Colour is never the only signal: each outcome has its word.
-- Every text colour pair in the reference has a contrast ratio of at least 4.5 to 1. The lowest is 6.4. The outlines of the examples and of the composer have 4.5 to 1 against the page.
+- Every text colour pair on the page has a contrast ratio of at least 4.5 to 1. The lowest for text in use is 6.4; the examples drop to 4.5 while a question runs and they are disabled. The outlines of the examples and of the composer have 4.5 to 1 against the page.
 - The page works with the keyboard alone. A rows box that scrolls can take focus and has a name for a screen reader. A screen reader hears a new reply once and does not hear the seconds tick.
 - `app.js` stays under about 200 lines. Anything that would add a function belongs in CSS, or is left out.
 
-**Values.** The colours, sizes and spacing are in `web_static/style.css`. Until the page is built, they are in the `<style>` block of `docs/work-packages/WP-11-page-reference.html`, which draws every state with no script.
+**Values.** The colours, sizes and spacing are in `web_static/style.css`. That file began as the style block of a reference page that drew every state with no script. WP-11 deleted the reference when the real page existed; git history keeps it as `docs/work-packages/WP-11-page-reference.html`.
 
 **Open, for Selim**
 
