@@ -1,0 +1,23 @@
+[
+  {
+    "id": "E16-1",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "rows": [],
+    "answer": "Bu soruya uyan kayıt bulunamadı. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir."
+  },
+  {
+    "id": "E16-2",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "rows": [],
+    "answer": "Bu soruya uyan kayıt bulunamadı. Varsayım: Sipariş sayısına iptal edilen siparişler dahildir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir."
+  },
+  {
+    "id": "E16-3",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "rows": [],
+    "answer": "Bu soruya uyan kayıt bulunamadı. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir."
+  }
+]
