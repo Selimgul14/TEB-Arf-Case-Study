@@ -1,6 +1,6 @@
 # WP-03: Gemini client
 
-**Status:** todo
+**Status:** done
 **Depends on:** WP-01
 **Wave:** 2 (parallel with WP-02, WP-04, WP-07, WP-09)
 **Estimated effort:** 60–75 minutes
@@ -141,4 +141,74 @@ python -m pytest tests/test_llm.py --live -q   # same
 
 ## Hand-off notes
 
-_Fill in when done. Start with: live check done or not done; the model ids confirmed; **Selim's real free-tier limits from AI Studio for both models (RPM, TPM, RPD)**; any difference between the installed SDK and this document; what a real 429 body looked like if you saw one._
+**Live check: done on 2026-12-25.** Both default model ids exist and answered, and every config field was accepted. No default in `nl2sql/config.py` needs to change.
+
+> **TO FILL IN BY SELIM, before the first evaluation run.** Real free-tier limits from `aistudio.google.com/rate-limit`:
+>
+> | Model | RPM | TPM | RPD |
+> |---|---|---|---|
+> | `gemini-helium` | _not read yet_ | _not read yet_ | _not read yet_ |
+> | `gemini-3.5-flash-lite` | _not read yet_ | _not read yet_ | _not read yet_ |
+>
+> Check on the same page that the project is on the free tier; an API reply does not say so. If either RPM is below 15, raise `NL2SQL_MIN_CALL_INTERVAL_S` to at least 60 / RPM (the default of 4 s allows 15 a minute).
+
+**What the live check showed**
+
+| Call | Result |
+|---|---|
+| `gemini-helium`, JSON schema, `thinking_level="low"` | Valid JSON, keys in schema order, 4.0 s, 423 input and 138 output tokens |
+| `gemini-3.5-flash-lite`, plain text | One Turkish sentence, 0.8 s, 14 input and 34 output tokens |
+| `gemini-3.5-flash-lite`, JSON schema, `thinking_level="low"` | Works, 0.9 s. This is what planning sends after a fallback, so it had to be checked |
+| Smoke command, then the `live` test | Both pass |
+| Unknown model id | HTTP 404, reported at once without a retry |
+| Invalid API key | HTTP **400** (not 401 or 403), "API key not valid", reported at once |
+
+Five successful calls were spent: two on `gemini-helium`, three on `gemini-3.5-flash-lite`. The last two rows were rejected requests.
+
+- A nullable enum (`{"type": ["string", "null"]}` with `null` in the list) is accepted.
+- `thoughts_token_count` was missing from both replies whose raw usage was printed, including the one with thinking set to `low`.
+- **No real 429 was seen**, and none was provoked. The per-day check (`PerDay` or `per day` anywhere in the error) is therefore untested against Google's real body. If it does not match, planning still falls back, after 75 seconds of retries. The first person to see a 429 should paste its body here.
+
+**Installed SDK (3.12.0) against this document**
+
+- Retries: the source settles the disagreement. Without `retry_options` it makes one attempt; the "default 5" in its documentation applies only once `retry_options` is given. We set one attempt explicitly.
+- `str(APIError)` contains the whole error body, so one search covers both the message and the details.
+- The SDK runs on `httpx2` here, and `httpx` is not installed. A dropped connection arrives as an `httpx2` exception with no `.code`. That is why the retry loop catches `Exception` and does not name a network library.
+
+**Deviations and decisions**
+
+| Choice | Why |
+|---|---|
+| The cache key is built without `sort_keys=True` | The model fills the JSON in schema order, so moving a field can change the reply. Sorting the keys would have returned the old reply after such a change |
+| Every status of 500 or above is retried, not only 500, 502, 503 and 504 | One rule to explain, and it includes 529 (overloaded), which the SDK also counts as temporary |
+| The throttle also applies before a retry | A failed request counts as a call to the model. With the defaults the backoff is already longer than the interval |
+| The API key is replaced by `***` in `LLMError` messages | Google can quote the key in a 403 message, and WP-08 commits traces. Not seen here; the test uses a made-up message |
+| An empty plain-text reply is also a bad response | An empty answer sentence is as useless as broken JSON |
+| The fallback warning and the smoke command's labels are Turkish and live in `llm.py` | Graders see them. They belong in `messages.py`, which was outside this package while wave 2 ran in parallel; moving them is safe |
+
+**Known gaps**
+
+- When a bad reply is asked again, only the second reply's tokens are reported, so the cost estimate is slightly low for that question.
+- Only quota errors trigger the fallback, as specified. If `gemini-helium` answers 503 for a long time, every planning call waits 75 seconds and then fails, even though the lighter model may be up. If WP-08 sees this, letting 5xx fall back is a one-line change in `complete`.
+- If every request also runs into the 90 s timeout, one call takes almost 9 minutes to give up. `NL2SQL_LLM_MAX_RETRIES` and `NL2SQL_LLM_TIMEOUT_S` shorten that.
+- `llm.py` is about 310 lines, over the 200-line guideline. The cache and the smoke command are the parts to split off if that matters.
+
+**For the packages that build on this**
+
+- **WP-02, WP-05:** both models ended their SQL with a semicolon in the one SQL-writing call each got. The guard has to accept one trailing semicolon.
+- **WP-04, WP-08:** `gemini-helium` listed "is_active = 1 means on sale" as an assumption. With a short prompt it states the obvious there, and the program would append that to the answer.
+- **WP-06:** reconfigure stderr to UTF-8 before any logging, or the Turkish fallback warning is garbled on Windows. At `INFO` the SDK logs two lines of its own per call (`google_genai.models` and `httpx2`); the URL in them does not contain the key.
+- **WP-08:** `LLMResponse.seconds` is the model's time only. Throttle and retry waits show up in the pipeline's total.
+- **Docs:** `docs/architecture.md` still says nothing was run against the live API. That sentence can now point here.
+- **Another provider:** implement the `LLMClient` protocol in `nl2sql/types.py`. Nothing else is prepared for it.
+
+**Proof**
+
+```
+python -m pytest tests/test_llm.py -q            # 41 passed, 1 skipped (the live test)
+python -m pytest -q                              # 77 passed, 1 skipped
+python -m nl2sql.llm "Merhaba"                   # model, reply, tokens, seconds; exit code 0
+python -m pytest tests/test_llm.py --live -q     # 42 passed
+```
+
+The tests were also checked by breaking a copy of `llm.py` in 15 ways (a fallback that does not stick, an unmasked key, one retry too many, a shared throttle, and so on). Each one made a test fail.
