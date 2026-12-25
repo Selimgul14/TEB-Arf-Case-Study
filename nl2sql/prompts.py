@@ -149,13 +149,13 @@ _RESULT_SHAPE = """\
 
 The rows are compared with an expected result, so keep them minimal and predictable.
 
-- Return only the columns the question asks for. A count or a total is one row with one column.
+- Return only the columns the question asks for. A count or a total is one row with one column, unless the question names a customer.
 - For a list or a breakdown, put the label column first and the metric after it, one row per item.
 - Round every TL amount and every percentage with ROUND(..., 2).
 - A month is the text 'YYYY-MM'; a day is 'YYYY-MM-DD'. Sort time series ascending.
 - For "en çok", "en az", "ilk N": ORDER BY the metric, add the label as a tie-breaker, and LIMIT to N (1 when the question asks for a single item). Return the label and the metric.
 - Name every column explicitly with a short Turkish snake_case alias in ASCII (ciro, siparis_sayisi, ay). Never SELECT *.
-- When the question names a customer or asks for customers, return one row per customer, starting with customer_id and full_name: several customers can share a name.
+- When the question names a customer or asks for customers, return one row per customer, starting with customer_id and full_name: several customers can share a name. This holds for a count or a total about a named customer too: GROUP BY c.customer_id, c.full_name, never one number for everybody with that name.
 - Write one SELECT statement (WITH is fine), no comments, no trailing semicolon."""
 
 _ACTIONS = """\
