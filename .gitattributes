@@ -1,0 +1,4 @@
+# One line-ending convention for every agent and OS
+* text=auto eol=lf
+*.db binary
+*.pdf binary

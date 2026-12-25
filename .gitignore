@@ -1,0 +1,34 @@
+# Secrets: the API key lives in the environment or in a local .env, never in git
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Databases: only the dev database the company supplied is tracked.
+# Generated databases (e.g. the eval variant) are rebuilt from their script.
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+!ecommerce_dev.db
+
+# Local outputs
+/results.json
+/questions.json
+.llm_cache/
+eval/runs/_scratch/
+
+# The original brief is the company's document; docs/brief.md carries what agents need
+Case_Study.pdf
+
+# Editor / tool state
+.claude/settings.local.json
+.vscode/
+.idea/
