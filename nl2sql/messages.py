@@ -37,9 +37,17 @@ ASSUMPTION_PREFIX = "Varsayım: "
 TRUNCATED_NOTE = "Sonuç çok uzun olduğu için yalnızca ilk {n} satır gösteriliyor."
 EMAIL_MASK = "[e-posta gizlendi]"
 
+# The answer built from the rows when the model's sentence cannot be used.
+RESULT_VALUE = "Sonuç: {value}"
+RESULT_ROWS = "Sonuç ({n} satır): {rows}"
+
 DB_NOT_FOUND = "Veritabanı dosyası bulunamadı: {path}"
+DB_UNREADABLE = "Veritabanı okunamadı: {path} ({error})"
 API_KEY_MISSING = (
     "GEMINI_API_KEY ortam değişkeni tanımlı değil. Anahtarınızı ortam değişkeni olarak ya da "
     ".env dosyasında tanımlayın."
 )
 BAD_SETTING = "{name} ortam değişkeninin değeri geçersiz: {value!r}"
+
+# Logged as a warning, which the CLI shows on stderr.
+LLM_ERROR_LOG = "Dil modeli hatası (%s): %s"
