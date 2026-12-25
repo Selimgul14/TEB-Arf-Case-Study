@@ -6,7 +6,7 @@ A take-home case study for an AI Engineer position, due **Monday 28 December 202
 
 - [docs/brief.md](docs/brief.md): requirements, business rules, CLI contract, grading weights. Read at the start of every session.
 - [docs/work-packages/README.md](docs/work-packages/README.md): the build plan. You implement exactly one work package; this tells you which files are yours and what must exist first.
-- [docs/architecture.md](docs/architecture.md): pipeline, module boundaries, and each design decision with its reason. Read before touching `nl2sql/`, `ask.py` or `eval/`.
+- [docs/architecture.md](docs/architecture.md): pipeline, module boundaries, and each design decision with its reason. Read before touching `nl2sql/`, `ask.py`, `web.py` or `eval/`.
 - [docs/data-notes.md](docs/data-notes.md): data traps and the canonical SQL for each business rule. Read before writing SQL, prompt text, a few-shot example or an eval question.
 
 ## Three tests for every change

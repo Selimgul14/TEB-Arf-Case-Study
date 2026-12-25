@@ -1,8 +1,8 @@
 # WP-10: README and release check
 
 **Status:** todo
-**Depends on:** everything else merged
-**Wave:** 6 (last)
+**Depends on:** WP-01 to WP-09 and WP-11 merged; WP-12 too, if Selim had it built
+**Wave:** 7 (last)
 **Estimated effort:** 60–90 minutes
 **Grading weight this serves:** code quality and runnability (15%), and it is the first thing every grader reads
 
@@ -31,7 +31,7 @@ Aim for a README a grader finishes in five minutes. Link to the report, the desi
    - Get a free Gemini API key from Google AI Studio; set `GEMINI_API_KEY` as an environment variable, or copy `.env.example` to `.env` and fill it in. Show the PowerShell and the bash form of setting the variable.
    - Check the key works: `python -m nl2sql.llm "Merhaba"`.
 
-3. **Çalıştırma.** The brief's two commands, verbatim, first. Then the chat mode, `--json`, `--trace`, and how to run the tests and the evaluation. State what `results.json` contains and that `sql` and `rows` are `null` when no query ran.
+3. **Çalıştırma.** The brief's two commands, verbatim, first. Then the web page (`python web.py --db ...`, the address it prints, and the screenshot `docs/web-arayuzu.png` if WP-11 saved one), the chat mode, `--json`, `--trace`, and how to run the tests and the evaluation. Say that the page listens on this machine only. State what `results.json` contains and that `sql` and `rows` are `null` when no query ran.
 
 4. **Gizli test için model.** The brief requires this section. State plainly:
    - which model to use for planning and which for the answer, as the exact environment variable values, which are also the defaults;
@@ -42,15 +42,15 @@ Aim for a README a grader finishes in five minutes. Link to the report, the desi
 
 5. **Mimari.** The pipeline in six short steps (reuse the Mermaid diagram from `docs/architecture.md`; GitHub renders it), and the module table.
 
-6. **Güvenlik.** The layers table, with one sentence on why the authorizer is the real boundary, and the command that runs the safety tests. Say explicitly that the read-only rule and the e-mail rule are enforced by the database engine and not by the prompt.
+6. **Güvenlik.** The layers table, with one sentence on why the authorizer is the real boundary, and the command that runs the safety tests. Say explicitly that the read-only rule and the e-mail rule are enforced by the database engine and not by the prompt. Add two sentences on what the web page adds for the browser (D25 in `docs/architecture.md`).
 
-7. **Tasarım kararları.** The six to eight decisions a grader is most likely to ask about, each as "what, why, cost": two LLM calls; structured plan with three actions; assumption-first ambiguity policy; plain-SQLite output and the long city expression; run-time schema and value hints; model routing and fallback; no schema pruning; no framework.
+7. **Tasarım kararları.** The six to eight decisions a grader is most likely to ask about, each as "what, why, cost": two LLM calls; structured plan with three actions; assumption-first ambiguity policy; plain-SQLite output and the long city expression; run-time schema and value hints; model routing and fallback; the whole schema in every prompt; no framework, for the pipeline and for the web page alike.
 
 8. **Varsayımlar.** The brief accepts stated assumptions where it is unclear. List ours in a table, from `docs/data-notes.md` and the Ambiguity policy in `docs/architecture.md`: how `return_date` and `signup_date` are treated, cancelled orders in order counts, net revenue by order date, deleted customers in rankings, the meaning of "kategori", "en çok satan", relative dates, and the row cap and timeout values.
 
 9. **Değerlendirme özeti.** The headline numbers on both databases with their run names, the behaviour pass rate, median latency and estimated cost per question, and the single most instructive failure in two sentences. Link to `docs/degerlendirme-raporu.md`.
 
-10. **Bonus maddeler.** A table of the five bonus items: done, partly done, or skipped, with a line each. Schema pruning is skipped on purpose; say why in one sentence and point to the design note.
+10. **Bonus maddeler.** A table of the brief's five bonus items, each with its state, one line on what was built, and where the evidence is. Start from the Bonus items table in `docs/work-packages/README.md` and correct it against what was really built. Schema selection: if WP-12 ran, give its recall and saving numbers and say why the switch is off by default; if it did not, say that the item was not built, why the whole schema is sent (D20), and point to the design note.
 
 11. **Bilinen eksikler.** Honest and specific. Start from every "known gaps" entry in the work packages' hand-off notes, and from this list; keep what is true of the final system:
     - Answers are not repeatable run to run.
@@ -58,7 +58,8 @@ Aim for a README a grader finishes in five minutes. Link to the report, the desi
     - City normalisation handles case, Turkish letters and surrounding spaces. A misspelling such as "Istanbull" is not matched.
     - Every built-in SQLite function is allowed; there is no allow-list.
     - The number check on the answer sentence covers single-number results only.
-    - One clarification round in chat mode; no longer conversation memory.
+    - One clarification round in the web page and the chat mode; earlier questions are not remembered, so a follow-up is answered as a new question.
+    - The web page is for one person on one machine: no login, no HTTPS, one question at a time. Its JavaScript is checked by hand and by text searches, not by automated browser tests.
     - The evaluation set is small, and its gold SQL was written by the same person as the prompt.
     - Anything the evaluation found and did not fix.
 
@@ -88,11 +89,12 @@ Do this in a new, empty directory, as a grader would. On this machine it is Wind
 5. **Validate the output** with a short throwaway script: `results.json` is a list; every entry has exactly the keys `id`, `question`, `sql`, `rows`, `answer`; V1–V6 have rows matching the expected values in `sample_questions.json`; V7 has `sql` and `rows` null and an answer containing "yalnızca okuma"; the file is UTF-8 with Turkish letters intact; no `@` anywhere.
 6. **A different database.** Run the batch against `eval/variant.db` as well. The hidden test does exactly this; it must not crash and must not print a dev-database number.
 7. **Behaviour by hand.** One write request, one e-mail request, one ambiguous question, one question the data cannot answer. Read each answer as a grader would.
-8. **The database is untouched.** `git status --short` shows no change to `ecommerce_dev.db`.
-9. **No secrets.** `git ls-files` contains no `.env`. Search the history for key-shaped strings: `git log -p --all | Select-String -Pattern "AIza[0-9A-Za-z_\-]{20,}"` prints nothing. Google API keys start with `AIza`.
-10. **Nothing stray is tracked.** No `__pycache__`, no `.llm_cache`, no `results.json` at the root, no generated `variant.db`.
-11. **Deliverables present:** source, `README.md`, `docs/degerlendirme-raporu.md`, `docs/tasarim-notu.md` (word count at most 550).
-12. **Work-package hygiene.** Every WP file has `Status: done` and filled hand-off notes.
+8. **The web page.** Start it as the README says, open the address, ask the first brief question and one of the refusal examples, and stop it with Ctrl+C. The number matches step 4's.
+9. **The database is untouched.** `git status --short` shows no change to `ecommerce_dev.db`.
+10. **No secrets.** `git ls-files` contains no `.env`. Search the history for key-shaped strings: `git log -p --all | Select-String -Pattern "AIza[0-9A-Za-z_\-]{20,}"` prints nothing. Google API keys start with `AIza`.
+11. **Nothing stray is tracked.** No `__pycache__`, no `.llm_cache`, no `results.json` at the root, no generated `variant.db`.
+12. **Deliverables present:** source, `README.md`, `docs/degerlendirme-raporu.md`, `docs/tasarim-notu.md` (word count at most 550).
+13. **Work-package hygiene.** Every WP file has `Status: done` and filled hand-off notes. WP-12 may say `todo` if Selim left it out; say so in the README's bonus table.
 
 ## For Selim to decide before submitting
 
@@ -106,7 +108,7 @@ Raise these in your hand-off notes; do not decide them yourself.
 ## Acceptance checks
 
 - A fresh clone, following only the README, reaches a correct answer to the first brief command with no undocumented step.
-- All twelve release checks pass; list each with its result in your hand-off notes.
+- All thirteen release checks pass; list each with its result in your hand-off notes.
 - The README has all thirteen sections, in Turkish.
 - `python -m pytest -q` is green on the final commit.
 
