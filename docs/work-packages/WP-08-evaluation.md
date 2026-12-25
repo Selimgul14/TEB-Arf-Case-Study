@@ -167,7 +167,7 @@ Every number carries its run name. Before finishing, check each one against the 
 
 ## Hand-off notes
 
-_In progress. Done so far: preflight, both baselines (`dev-01`, `variant-01`) the fixes for E16 and E04, a full run on both databases with the new prompt, and the wording of E12, V4, E15 and E16. Next: choose the default planning model, then the final runs and the report._
+_In progress. Done so far: preflight, both baselines (`dev-01`, `variant-01`) the fixes for E16 and E04, a full run on both databases with the new prompt, and the wording of E12, V4, E15 and E16. The default planning model is now `gemini-3.5-flash-lite`. Next: the final runs and the report._
 
 ### Quota
 
@@ -304,6 +304,12 @@ All changes are kept. The two rules of step 5 were made together, because they t
 **What the program does not check:** the number check compares digits without the sign, so "5,95 arttı" for a fall would pass it. The direction depends on the model. The score cannot see it either; these sentences were read one by one.
 
 **Not measured yet:** whether steps 4 and 5 moved any other question. The final runs will show it.
+
+### Default planning model: `gemini-3.5-flash-lite`
+
+Changed in `nl2sql/config.py`, `.env.example` and `docs/architecture.md` (D14), with Selim's agreement. The reason is the quota, not accuracy: 20 requests a day for `gemini-helium` do not cover one run. Every run since `variant-01` already used this model through `NL2SQL_MODEL`, so its results hold for the new default. The two models were never compared on the same questions; the report has to say so.
+
+The fallback default stays the same model and has no effect until `NL2SQL_MODEL` names another one. `gemini-helium` as the fallback was rejected: the switch is for the rest of the batch, so one long per-minute limit would move a batch to the model with 20 requests a day.
 
 ### Next hypotheses, not tried yet
 
