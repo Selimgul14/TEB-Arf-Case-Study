@@ -1,6 +1,6 @@
 # WP-01: Foundation and contracts
 
-**Status:** todo
+**Status:** done
 **Depends on:** nothing
 **Wave:** 1 (everything else waits for this)
 **Estimated effort:** 45 minutes
@@ -470,4 +470,39 @@ Installation succeeds, the tests pass, the import prints `ok`, and `git status` 
 
 ## Hand-off notes
 
-_Fill in when done: the versions you pinned, any correction you made to a contract and why, and the exact commands that prove it works._
+**Pinned versions:** `google-genai==3.12.0`, `python-dotenv==1.2.4`, `pytest==9.2.0`, each the latest on 2026-12-25. Installed from `requirements.txt` into empty virtual environments on Python 3.13.5 and 3.14.3; the suite passes on both. Python 3.11, the stated minimum, is not installed on this machine and was not tested.
+
+**What exists now.** `types.py`, `errors.py` and `messages.py` are the code blocks above, unchanged. `config.py` and `turkish.py` are implemented. The nine other modules are stubs. `tests/test_contracts.py` holds 36 test cases.
+
+**Corrections and additions to the specification**
+
+| Change | Why |
+|---|---|
+| `Settings.api_key` is declared with `field(default=None, repr=False)` | The generated `repr` printed the key, so any traceback, log line or failed assertion showing a `Settings` would have leaked it |
+| `fold_tr` strips spaces only, `strip(" ")` | The specification said "strip" and also "the two must agree". SQLite's `trim()` removes spaces only, while Python's `strip()` also removes tabs and newlines. A city with a tab and a newline is now among the tricky test strings |
+| Numeric settings also reject `nan` and `inf` | `float()` accepts both, and either would silently switch off a limit such as the query timeout |
+| Setting values are stripped of surrounding whitespace | `set NAME=value ` in the Windows shell keeps the trailing space, which would break an API key or a model name |
+| `tests/__init__.py` added; it is not in the file list above | Without it a bare `pytest` fails with `No module named 'nl2sql'`; only `python -m pytest` worked. It also fixes one import form for everyone |
+| One extra test: `.env.example` lists every variable, and its values equal the defaults in `config.py` | Two copies of the defaults would otherwise drift apart unnoticed |
+
+**For the packages that build on this**
+
+- **Imports in tests:** `from tests.fakes import FakeLLM, plan_reply` and `from tests.conftest import skip_if_stub, sha256_of`. Fixtures are passed in by name.
+- **WP-05, counting LLM calls:** assert on `len(fake.calls)`. `FakeLLM` raises `AssertionError` when its replies run out, but `Assistant.ask` turns every unexpected exception into a `failed` answer, so that error alone would not fail a test. In the repair-bound test a fourth call would look exactly like the expected result. The fake records each call before it raises, so the count is right in every case.
+- **WP-03, live tests:** the tests do not read `.env`, so that no unit test can pick up the real key. `--live` needs `GEMINI_API_KEY` set in the shell; without it the live tests skip and say so.
+- **WP-02 to WP-05:** a stub raises `NotImplementedError("WP-NN")`, and `skip_if_stub(function, *args)` turns that into a skip reading "waiting for WP-NN". Otherwise it returns the function's result.
+
+**Known gap:** 0 is accepted for every numeric setting, as specified (only negative values are rejected). `NL2SQL_MAX_ROWS=0` or `NL2SQL_QUERY_TIMEOUT_S=0` therefore gives an assistant that can answer nothing. That errs on the safe side.
+
+**Proof**
+
+```
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pytest -q                 # 36 passed
+.venv\Scripts\pytest -q                           # 36 passed
+.venv\Scripts\python -c "import nl2sql.pipeline, nl2sql.llm, nl2sql.executor; print('ok')"
+git status --short                                # no .env, .venv or __pycache__
+```
+
+The tests were also checked by breaking a copy of the code in six ways (whitespace folding, a missing letter pair, the key in the `repr`, `nan` accepted, a drifted default, a sixth result key). Each one made at least one test fail.
