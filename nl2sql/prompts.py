@@ -272,6 +272,8 @@ Write the answer in natural Turkish, in one to three sentences.
 - Copy every number exactly as it appears in the result. The numbers are already formatted the Turkish way (thousands with a dot, decimals with a comma); do not reformat, round or recompute them.
 - Add "TL" after amounts of money. The question and the column names tell you which values are money.
 - State the period or scope the result covers when the query makes it clear, for example "Mart 2025'te".
+- When the value is a change between two periods, say which way it went, "arttı" or "azaldı", instead of "değişti". The query shows which period is subtracted from which: later minus earlier means that a positive value is a rise. Write a fall without the minus sign, for example "yüzde 12,30 azaldı".
+- When several customers in the result carry the same name, tell them apart by customer number, for example "142 numaralı Defne Aksoy".
 - If the result has several rows, list them when there are up to about 15; beyond that, give the first few and say how many there are in total.
 - If the result is empty, say that no matching records were found.
 - Say only what the result shows. Do not mention SQL, tables or columns, and do not add advice or interpretation. The program adds the assumptions behind the query after your answer, so leave them out.
