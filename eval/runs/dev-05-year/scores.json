@@ -1,0 +1,101 @@
+[
+  {
+    "id": "E04-1",
+    "level": "orta",
+    "tags": [
+      "timezone",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Mart ayında kaç sipariş verildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-03'",
+    "gold_sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-03'",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        199
+      ]
+    ],
+    "actual_rows": [
+      [
+        199
+      ]
+    ],
+    "answer": "Mart 2025'te 199 sipariş verilmiştir. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Mart ayı olarak 2025 yılı esas alınmıştır.",
+    "assumptions": [
+      "Sipariş sayılarına iptal edilen siparişler dahildir.",
+      "Mart ayı olarak 2025 yılı esas alınmıştır."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-03'",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7575,
+    "output_tokens": 334,
+    "estimated_cost_usd": 0.0031074999999999996,
+    "total_seconds": 5.845263099996373,
+    "llm_seconds": 5.030376999988221,
+    "db_seconds": 0.002114799921400845
+  },
+  {
+    "id": "E04-2",
+    "level": "orta",
+    "tags": [
+      "timezone",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Mart ayında kaç sipariş verildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-03'",
+    "gold_sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-03'",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        199
+      ]
+    ],
+    "actual_rows": [
+      [
+        199
+      ]
+    ],
+    "answer": "Mart 2025'te 199 sipariş verilmiştir. Varsayım: Sipariş sayısına iptal edilen siparişler dahildir.",
+    "assumptions": [
+      "Sipariş sayısına iptal edilen siparişler dahildir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-03'",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7575,
+    "output_tokens": 154,
+    "estimated_cost_usd": 0.0026574999999999997,
+    "total_seconds": 7.96357599995099,
+    "llm_seconds": 3.350011800066568,
+    "db_seconds": 0.0013110999716445804
+  }
+]

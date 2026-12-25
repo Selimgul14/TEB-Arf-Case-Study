@@ -1,0 +1,18 @@
+{
+  "run": "variant-05-year",
+  "date": "2026-12-25T20:41:43+03:00",
+  "database": "variant.db",
+  "database_sha256": "e85db395b32d9b690761abebcd12febd5b9a8376234a5ea1fc4eb021f6b910d4",
+  "git_commit": "dacca4a9c656a30d563ddfc41aa9112bf97ed6df",
+  "settings": {
+    "model": "gemini-3.5-flash-lite",
+    "answer_model": "gemini-3.5-flash-lite",
+    "fallback_model": "gemini-3.5-flash-lite",
+    "thinking_level": "low",
+    "fewshot_k": 0,
+    "max_repairs": 2,
+    "llm_cache": false
+  },
+  "question_count": 2,
+  "notes": []
+}
