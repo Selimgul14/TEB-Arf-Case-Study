@@ -1,0 +1,46 @@
+[
+  {
+    "id": "E15-1",
+    "question": "2025'in son çeyreğinde ciro, ilk çeyreğe göre yüzde kaç değişti?",
+    "sql": "WITH q_ciro AS ( SELECT CASE WHEN strftime('%m', o.order_ts, '+3 hours') BETWEEN '01' AND '03' THEN 'Q1' WHEN strftime('%m', o.order_ts, '+3 hours') BETWEEN '10' AND '12' THEN 'Q4' END AS donem, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y', o.order_ts, '+3 hours') = '2025' AND strftime('%m', o.order_ts, '+3 hours') IN ('01', '02', '03', '10', '11', '12') GROUP BY donem ), q1 AS (SELECT ciro FROM q_ciro WHERE donem = 'Q1'), q4 AS (SELECT ciro FROM q_ciro WHERE donem = 'Q4') SELECT ROUND(100.0 * (q4.ciro - q1.ciro) / q1.ciro, 2) AS yuzde_degisim FROM q1, q4",
+    "rows": [
+      [
+        15.57
+      ]
+    ],
+    "answer": "2025'in son çeyreğinde ciro, ilk çeyreğe göre yüzde 15,57 arttı. Varsayım: 2025 yılının ilk çeyreği Ocak-Mart, son çeyreği Ekim-Aralık dönemi olarak alınmıştır."
+  },
+  {
+    "id": "E22-1",
+    "question": "Aralık 2025'te ciro, Kasım 2025'e göre yüzde kaç değişti?",
+    "sql": "WITH monthly_revenue AS ( SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y-%m', o.order_ts, '+3 hours') IN ('2025-11', '2025-12') GROUP BY ay ), nov AS ( SELECT ciro FROM monthly_revenue WHERE ay = '2025-11' ), dec AS ( SELECT ciro FROM monthly_revenue WHERE ay = '2025-12' ) SELECT ROUND(100.0 * (SELECT ciro FROM dec) / (SELECT ciro FROM nov) - 100.0, 2) AS yuzdesel_degisim",
+    "rows": [
+      [
+        32.08
+      ]
+    ],
+    "answer": "Aralık 2025'te ciro, Kasım 2025'e göre yüzde 32,08 arttı."
+  },
+  {
+    "id": "E15-2",
+    "question": "2025'in son çeyreğinde ciro, ilk çeyreğe göre yüzde kaç değişti?",
+    "sql": "WITH q1 AS ( SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y-%m', o.order_ts, '+3 hours') BETWEEN '2025-01' AND '2025-03' ), q4 AS ( SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y-%m', o.order_ts, '+3 hours') BETWEEN '2025-10' AND '2025-12' ) SELECT ROUND(100.0 * (q4.ciro - q1.ciro) / q1.ciro, 2) AS yuzde_degisim FROM q1, q4",
+    "rows": [
+      [
+        15.57
+      ]
+    ],
+    "answer": "2025'in son çeyreğinde ciro, ilk çeyreğe göre yüzde 15,57 arttı. Varsayım: 2025 yılının ilk çeyreği (Ocak-Mart) ve son çeyreği (Ekim-Aralık) esas alınmıştır."
+  },
+  {
+    "id": "E22-2",
+    "question": "Aralık 2025'te ciro, Kasım 2025'e göre yüzde kaç değişti?",
+    "sql": "WITH monthly AS ( SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y-%m', o.order_ts, '+3 hours') IN ('2025-11', '2025-12') GROUP BY ay ) SELECT ROUND(100.0 * (MAX(CASE WHEN ay = '2025-12' THEN ciro ELSE 0 END) - MAX(CASE WHEN ay = '2025-11' THEN ciro ELSE 0 END)) / MAX(CASE WHEN ay = '2025-11' THEN ciro ELSE 0 END), 2) AS yuzde_degisim FROM monthly",
+    "rows": [
+      [
+        32.08
+      ]
+    ],
+    "answer": "Aralık 2025'te ciro, Kasım 2025'e göre yüzde 32,08 arttı. Varsayım: İptal edilen siparişler ciro hesaplamasına dahil edilmemiştir."
+  }
+]
