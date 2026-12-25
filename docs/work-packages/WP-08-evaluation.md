@@ -1,6 +1,6 @@
 # WP-08: Evaluation, failure analysis and report
 
-**Status:** todo
+**Status:** in progress
 **Depends on:** WP-05, WP-06, WP-07 (all merged), a working `GEMINI_API_KEY`, and the real rate limits recorded in WP-03's hand-off notes
 **Wave:** 5
 **Estimated effort:** 2–3 hours of work, spread over the daily quota
