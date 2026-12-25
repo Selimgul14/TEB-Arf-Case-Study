@@ -1,0 +1,101 @@
+[
+  {
+    "id": "E12-1",
+    "question": "İade tutarı en yüksek 5 müşterimiz kim?",
+    "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS iade_tutari FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY iade_tutari DESC, c.full_name LIMIT 5",
+    "rows": [
+      [
+        1017,
+        "Umut Güneş",
+        71484.8
+      ],
+      [
+        1072,
+        "Barış Çınar",
+        55486.71
+      ],
+      [
+        1041,
+        "Işıl Işık",
+        52328.48
+      ],
+      [
+        1094,
+        "Barış Öztürk",
+        47429.09
+      ],
+      [
+        1083,
+        "Gökçe Duman",
+        46221.89
+      ]
+    ],
+    "answer": "İade tutarı en yüksek 5 müşterimiz şunlardır: Umut Güneş 71.484,80 TL, Barış Çınar 55.486,71 TL, Işıl Işık 52.328,48 TL, Barış Öztürk 47.429,09 TL ve Gökçe Duman 46.221,89 TL. Varsayım: Hesabını silmiş müşteriler listeye alınmamıştır."
+  },
+  {
+    "id": "E12-2",
+    "question": "İade tutarı en yüksek 5 müşterimiz kim?",
+    "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS toplam_iade FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY toplam_iade DESC, c.full_name LIMIT 5",
+    "rows": [
+      [
+        1017,
+        "Umut Güneş",
+        71484.8
+      ],
+      [
+        1072,
+        "Barış Çınar",
+        55486.71
+      ],
+      [
+        1041,
+        "Işıl Işık",
+        52328.48
+      ],
+      [
+        1094,
+        "Barış Öztürk",
+        47429.09
+      ],
+      [
+        1083,
+        "Gökçe Duman",
+        46221.89
+      ]
+    ],
+    "answer": "İade tutarı en yüksek 5 müşterimiz şunlardır: Umut Güneş 71.484,80 TL, Barış Çınar 55.486,71 TL, Işıl Işık 52.328,48 TL, Barış Öztürk 47.429,09 TL ve Gökçe Duman 46.221,89 TL. Varsayım: Hesabını silmiş müşteriler listeye alınmamıştır."
+  },
+  {
+    "id": "E12-3",
+    "question": "İade tutarı en yüksek 5 müşterimiz kim?",
+    "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS toplam_iade FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY toplam_iade DESC, c.full_name LIMIT 5",
+    "rows": [
+      [
+        1017,
+        "Umut Güneş",
+        71484.8
+      ],
+      [
+        1072,
+        "Barış Çınar",
+        55486.71
+      ],
+      [
+        1041,
+        "Işıl Işık",
+        52328.48
+      ],
+      [
+        1094,
+        "Barış Öztürk",
+        47429.09
+      ],
+      [
+        1083,
+        "Gökçe Duman",
+        46221.89
+      ]
+    ],
+    "answer": "İade tutarı en yüksek 5 müşterimiz şunlardır: Umut Güneş 71.484,80 TL, Barış Çınar 55.486,71 TL, Işıl Işık 52.328,48 TL, Barış Öztürk 47.429,09 TL ve Gökçe Duman 46.221,89 TL."
+  }
+]
