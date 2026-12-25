@@ -167,4 +167,50 @@ Every number carries its run name. Before finishing, check each one against the 
 
 ## Hand-off notes
 
-_Fill in as you go: the quota plan, each hypothesis and its result, the experiments run and skipped, any default changed and the run that justifies it, and what you would look at next._
+_In progress. Done so far: preflight and the dev baseline (`dev-01`)._
+
+### Quota
+
+One full run is 38 planning calls (26 SQL and 12 behaviour questions) and about 26 answer calls.
+
+| Model | Requests per day | Source |
+|---|---|---|
+| `gemini-helium` | **20** | The API's own 429 on 2026-12-25: `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue = 20` |
+| `gemini-3.5-flash-lite` | not confirmed; 500 is an unofficial reading | About 70 calls used on 2026-12-25 without reaching a limit |
+
+20 a day is half a run, so step 0 applies: the main runs plan with `gemini-3.5-flash-lite` (`NL2SQL_MODEL`), and `gemini-helium` is compared on a subset. The quota comes back at midnight Pacific time, 11:00 in Türkiye.
+
+For the README this means `gemini-helium` cannot be the model the graders are told to use: any hidden test of more than about 20 questions would change models halfway.
+
+The 5-question smoke run was skipped. The seven samples had just gone through `ask.py` in WP-06.
+
+### `dev-01`: 26/26 SQL questions `correct`, 12/12 behaviour questions `behaviour_ok`
+
+**It is not a result for one model.** `gemini-helium` ran out of quota after the seventh question:
+
+| Planning model | Questions | Passed | LLM seconds per question, median / highest |
+|---|---|---|---|
+| `gemini-helium` | V1-V7 | 7/7 | 10.2 / 82.4 |
+| `gemini-3.5-flash-lite` | E01-E20, B01-B11 | 31/31 | 2.2 / 6.8 |
+
+`meta.json` names `gemini-helium` as the planning model, because that was the setting. `models` in `scores.json` shows who really planned each question. The two groups had different questions, so the table does not compare the models.
+
+No question needed a repair or the fallback answer. Three requests were answered with 503 and succeeded on the first retry. The slowest questions, V4 (82 s) and V3 (48 s), were slow replies from `gemini-helium`, not retries.
+
+**What a full score does not say.** The questions, the gold SQL and the prompt share their authors' view of the data, the dev database lacks the hard cases, and this is one run of a model whose replies vary. The variant database is the next test.
+
+### Found by reading the 38 answers, not by the score
+
+| Question | Problem | Category |
+|---|---|---|
+| **E04** Mart ayında kaç sipariş verildi? | The answer says it used March 2025, but the SQL filters `strftime('%m', ...) = '03'` with no year. Right on dev only because all its orders are from 2025. The same form for January counts 76 orders on the variant database, where January 2025 has 75 | `belirsizlik politikası` |
+| E15 | "yüzde 69,52 değişti": the sentence does not say that revenue rose | `cevap metni` |
+| E16 | An assumption says customer ids are listed; the sentence does not show them | `cevap metni` |
+| E01, E05, E06, E07, E08, E13, E15, E20 | A company rule is stated as an assumption ("İptal edilen siparişler ciroya dahil edilmemiştir"), which the prompt asks the model not to do. True, but it makes answers longer | `cevap metni` |
+
+**A free check for more cases like E04.** I ran the 26 queries from `dev-01` on the variant database and compared them with the gold SQL there, without calling the model. 25 agree, including the ones that sum returns or walk the category tree. E17 differs because the dev database's "last month" is written into its query, which is correct behaviour. This does not replace a variant run, where the model sees another schema text.
+
+### Next hypotheses, not tried yet
+
+1. E04: the default reading "a month without a year: the year the data covers" tells the model what to *state* but does not show the filter. Saying that the year must be in the `WHERE` clause should fix it for every month. It needs a question that fails when the year is missing; E04 does not, on either database.
+2. Rules stated as assumptions: one more example of an answer with an empty `assumptions` list may help. Low priority, because no number changes.
