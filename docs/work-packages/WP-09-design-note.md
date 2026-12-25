@@ -1,6 +1,6 @@
 # WP-09: Design note
 
-**Status:** todo
+**Status:** done
 **Depends on:** WP-01 (only so the repository layout exists). Reads `docs/architecture.md`
 **Wave:** 2 (parallel with WP-02, WP-03, WP-04, WP-07)
 **Estimated effort:** 45–60 minutes
@@ -102,4 +102,59 @@ Expect the interviewers to pick one paragraph and push on it. For each angle, be
 
 ## Hand-off notes
 
-_Fill in when done: the word count, the Oracle documentation pages you checked, which points you cut and why._
+**Result:** `docs/tasarim-notu.md`, 545 words by the acceptance check (limit 550).
+
+The count command in the acceptance checks fails on Windows PowerShell 5.1, because `-split` is parsed as a parameter of `Get-Content`. The working form is `((Get-Content docs/tasarim-notu.md -Raw -Encoding UTF8) -split '\s+').Count`.
+
+### Sources checked on 2026-12-25
+
+All Oracle pages are the 19c documentation. The company's release is unknown, so ask before relying on a version-specific detail. Base path: `https://docs.oracle.com/en/database/oracle/oracle-database/19/`.
+
+| Claim in the note | Page | What it says |
+|---|---|---|
+| `SELECT` also allows locking, `READ` does not | `sqlrf/GRANT.html` | Every view privilege except `READ` allows `LOCK TABLE` |
+| A grant on a view is enough, without base-table access | `dbseg/view-privileges.html` | The user needs privileges only on the view itself. The view's owner must keep theirs on the base tables |
+| A query can write through a function | `lnpls/autonomous-transactions.html` | Example 6-48: a function called from a query inserts and commits. Without the autonomous transaction this does not apply, which is why the note names it |
+| Data Redaction does not protect against ad hoc SQL | `asoag/security-considerations-for-using-oracle-data-redaction.html` | Stated outright, including inference through `WHERE` |
+| A proxy session carries the user's direct grants | `dbseg/preserving-user-identity-multitiered-environments.html` | The session has all privileges directly granted to the client user; only roles can be limited |
+| `CLIENT_IDENTIFIER` carries the employee's identity | same page; `refrn/UNIFIED_AUDIT_TRAIL.html` | May be used for access control; it is a column in the audit trail |
+| Row-level policy filters by session context | `dbseg/oracle-virtual-private-database.html` | The policy adds a `WHERE` clause, which can use `SYS_CONTEXT` |
+| Empty string is NULL | `sqlrf/Nulls.html` | Stated, with a warning that it may change in a future release |
+| `ROWNUM` is applied before `ORDER BY` at the same level | `sqlrf/ROWNUM-Pseudocolumn.html` | Stated. The result depends on the access path, so the note says the top 5 "may" be wrong |
+| No `strftime` in Oracle | `sqlrf/Single-Row-Functions.html` | Not in the list of single-row functions |
+| Resource Manager cancels a call after a time limit | `arpls/DBMS_RESOURCE_MANAGER.html` | `switch_group => 'CANCEL_SQL'` with `switch_elapsed_time` |
+| Estimates are no better than ±10 minutes | `admin/managing-resources-with-oracle-database-resource-manager.html` | Stated in the `SWITCH_ESTIMATE` description |
+| Resource Manager is missing from Standard Edition 2; a read-only replica may need a licence | `dblic/Licensing-Information.html` | Resource Manager: SE2 = N. Active Data Guard: extra-cost option on Enterprise Edition |
+
+Two other sources: the Gemini API terms (`https://ai.google.dev/gemini-api/terms`, which redirects to `aistudio.google.com/docs/terms`) tell users not to submit personal information on the unpaid tier, and KVKK's page on transfers abroad (`https://www.kvkk.gov.tr/Icerik/2053/Yurtdisina-Aktarim`) describes the tiered conditions of article 9.
+
+**Inferred from those pages, not stated in them or run on an Oracle database:** that `coupon_code <> ''` returns zero rows (empty string is NULL, and a comparison with NULL is UNKNOWN), that calling `strftime` raises an error, and that a row-level policy can be keyed on `CLIENT_IDENTIFIER` specifically (the pages show the two halves separately).
+
+### Decisions made here
+
+- **Role accounts plus an identity label, over connecting as the employee.** This package allows either. Proxy authentication would bring the employee's own write grants into the session, which breaks the read-only boundary. The price is that our code vouches for the identity.
+- **Leave sensitive columns out of the views, over redacting them.** Same argument as D5 (`DENY` over `IGNORE`).
+- **The run-time limit is the real limit; the cost estimate is only a coarse filter.** The starting material suggested the plan cost as a gate. The ±10 minute figure rules that out as a replacement for a 5-second timeout.
+- **No product name for the row-level policy.** The first draft said Virtual Private Database. Oracle's own VPD page says Real Application Security supersedes it and is recommended for new projects, so the note describes the mechanism and leaves the product to the DBA team. The licensing table and the VPD page also disagree on whether Standard Edition includes VPD.
+
+### Points cut, and why
+
+- **A SQL parser for the Oracle dialect:** the database account is the boundary, and a second parser reopens the disagreement D4 avoids.
+- **Prompt injection through data:** real, but the answer call has no tools, so the damage is a wrong sentence. Good interview material.
+- **Time-zone types and Turkish sort rules:** correct but routine. Each would cost a sentence without a real trade-off.
+- **`EXPLAIN PLAN`:** Resource Manager applies the same estimate without an extra round trip, and `EXPLAIN PLAN` itself writes to a plan table.
+- **An index for value hints, evaluation split by domain, the audit log's own personal data:** left out for length.
+
+### For Selim to check
+
+- Read the note aloud once. It is written in your voice, so change any phrase you would not say.
+- "Bugün" describes the design in `docs/architecture.md`. If WP-05 or WP-08 changes the 5-second timeout, the two-call design or the full-schema prompt, update the note. It claims no measurement.
+- "Beklerim" marks two expectations that were not measured: irrelevant tables lowering accuracy, and people being the largest cost.
+
+### Interview questions to expect
+
+- **"A `SELECT` cannot do DML in Oracle, so how does it write?"** Only through a function declared as an autonomous transaction. Execute rights granted to `PUBLIC` need reviewing for the same reason.
+- **"Why not proxy authentication?"** Direct grants follow the user into the session. If employees held no direct write grants, it would be the better choice, because the database would verify the identity itself.
+- **"VPD or Real Application Security?"** Oracle recommends the second for new projects. The choice belongs to the DBA team; the assistant needs only a row filter that returns nothing when the identity is missing.
+- **"What if your code sends the wrong identity?"** That employee sees another person's rows. Set it in one place, on every checkout from the connection pool, and test it.
+- **"Why not a large-context model with the whole schema?"** Every question pays for all 200 tables, and similar table names compete. Measure both on the eval set before deciding.
