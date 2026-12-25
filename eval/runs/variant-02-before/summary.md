@@ -101,7 +101,7 @@ SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS
 - Durum: `answered`, SQL denemesi: 1
 - Cevap: Kerem Yılmaz 0 sipariş verdi. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir.
 
-**Teşhis:** 
+**Teşhis:** `belirsizlik politikası`. variant-01 koşusundaki E16 ile aynı neden: aynı adı taşıyan müşteriler tek sayıda toplandı. Bu adda müşteri yok; cevap 0 sipariş diyerek müşteri varmış izlenimi veriyor.
 
 ### E16-2: `wrong`
 
@@ -124,4 +124,4 @@ SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS
 - Durum: `answered`, SQL denemesi: 1
 - Cevap: Kerem Yılmaz'ın hiç siparişi bulunmuyor (0 sipariş vermiştir). Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Aynı ad ve soyadı taşıyan birden fazla müşteri varsa siparişleri birlikte değerlendirilmiştir.
 
-**Teşhis:** 
+**Teşhis:** `belirsizlik politikası`. variant-01 koşusundaki E16 ile aynı neden: aynı adı taşıyan müşteriler tek sayıda toplandı. Bu adda müşteri yok; cevap 0 sipariş diyerek müşteri varmış izlenimi veriyor.

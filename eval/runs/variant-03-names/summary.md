@@ -98,4 +98,4 @@ SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS
 - Durum: `answered`, SQL denemesi: 1
 - Cevap: Kerem Yılmaz 0 sipariş verdi. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Aynı ada sahip farklı müşteriler varsa, bu isimdeki tüm müşterilerin siparişleri toplanmıştır.
 
-**Teşhis:** 
+**Teşhis:** `belirsizlik politikası`. variant-01 koşusundaki E16 ile aynı neden: aynı adı taşıyan müşteriler tek sayıda toplandı. Kural netleştirildikten sonra altı cevaptan birinde sürdü; bu yüzden bir örnek eklendi.

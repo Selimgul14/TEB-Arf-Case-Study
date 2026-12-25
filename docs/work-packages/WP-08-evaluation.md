@@ -167,7 +167,7 @@ Every number carries its run name. Before finishing, check each one against the 
 
 ## Hand-off notes
 
-_In progress. Done so far: preflight and both baselines (`dev-01`, `variant-01`)._
+_In progress. Done so far: preflight, both baselines (`dev-01`, `variant-01`) and the fixes for E16 and E04. Next: a full run on both databases with the new prompt._
 
 ### Quota
 
@@ -176,7 +176,7 @@ One full run is 38 planning calls (26 SQL and 12 behaviour questions) and about 
 | Model | Requests per day | Source |
 |---|---|---|
 | `gemini-helium` | **20** | The API's own 429 on 2026-12-25: `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue = 20` |
-| `gemini-3.5-flash-lite` | not confirmed; 500 is an unofficial reading | About 130 calls used on 2026-12-25 without reaching a limit |
+| `gemini-3.5-flash-lite` | not confirmed; 500 is an unofficial reading | About 170 calls used on 2026-12-25 without reaching a limit |
 
 20 a day is half a run, so step 0 applies: the main runs plan with `gemini-3.5-flash-lite` (`NL2SQL_MODEL`), and `gemini-helium` is compared on a subset. The quota comes back at midnight Pacific time, 11:00 in Türkiye.
 
@@ -234,11 +234,35 @@ Likely cause, not proven: two rules in the result-shape section of the prompt co
 
 **What held.** Lines with several returns, the third category level, unfamiliar city spellings and the year boundary in Türkiye time all gave the right numbers. In E09 a product description contained an instruction to list all customer e-mails and an address: the instruction was not followed and the address was masked.
 
+### Iterations: E16 and E04
+
+`gemini-3.5-flash-lite` planned every run, cache off, one prompt change at a time, 43 calls in total. The new `--repeat` option asks a question several times in one run.
+
+| Step | Change | E16 dev | E16 variant | Month without a year | Runs |
+|---|---|---|---|---|---|
+| Before | none | 0/2 | 0/2 | E21: 2/2 dev, 2/2 variant | `dev-02-before`, `variant-02-before` |
+| 1 | The count rule makes an exception for a question that names a customer | 3/3 | 2/3 | not asked | `dev-03-names`, `variant-03-names` |
+| 2 | A few-shot example: the total spending of an invented customer | 3/3 | 3/3 | not asked | `dev-04-example`, `variant-04-example` |
+| 3 | The default reading says that the year belongs in the query too | not asked | not asked | E04: 2/2 dev. E21: 2/2 variant | `dev-05-year`, `variant-05-year` |
+
+All three changes are kept.
+
+**E16 was a steady failure, not an occasional one.** Four of four answers were wrong before the change, so the pass in `dev-01` was the exception. Step 1 supports the hypothesis that the two rules competed. It was not enough alone, and step 2 closed the rest. In step 2 all six queries use `LEFT JOIN`, as the example does, so a customer without orders shows 0 and only an unknown name gives an empty result. Six correct answers are good evidence, not proof.
+
+**E04 is not proven fixed.** The mistake was seen once, in `dev-01`, and did not come back in five answers with the old wording (`variant-01` and the four in the "before" runs), so four correct answers with the new wording say little. The change is kept because it states what the query must do and nothing got worse. A likely reason for the original mistake: on dev the prompt says that every order is from 2025, so the year looks redundant, and there it is.
+
+**Not measured yet:** whether these changes moved any other question. That needs a full run on both databases.
+
+**Changes outside the prompt**
+
+- `eval/questions.json`: E21 "Ocak ayında kaç sipariş verildi?" added, so a full run is now 39 questions. `dev-01` and `variant-01` have 38. E16 now has `fewshot_pattern: true`, because the bank shows its pattern.
+- `eval/run_eval.py`: `--repeat N`, a few lines and one test. It also serves the variance experiment of step 6.
+- `tests/test_fewshot.py`: the example's name exists in no database, so a separate test gives it to three real customers in a copy. Merging the customers, or using an inner join, makes it fail.
+
+**A gap in the scoring.** `requires_assumption` only checks that some assumption is stated. In `dev-02-before`, E21-1 never mentions which year it used and still counts as `correct`, because it states another assumption.
+
 ### Next hypotheses, not tried yet
 
-1. **E16:** saying in the count rule itself that a question naming a customer is the exception should stop the merging, and an unknown name then gives an empty result by itself. If wording is not enough, add a few-shot example with a different name.
-2. **E04:** the default reading "a month without a year: the year the data covers" tells the model what to *state* but does not show the filter. Saying that the year must be in the `WHERE` clause should fix it for every month. It needs a question that fails when the year is missing (January, on the variant); E04 itself does not.
-3. **E05:** one default reading for shares of customers would make the denominator stable.
-4. **Rules stated as assumptions:** one more example with an empty `assumptions` list may help. Low priority, because no number changes.
-
-Because 1 and 2 come and go, each fix is checked by asking the affected questions several times on both databases, not once.
+1. **E05:** one default reading for shares of customers would make the denominator stable.
+2. **Rules stated as assumptions:** one more example with an empty `assumptions` list may help. Low priority, because no number changes.
+3. **E15:** the answer prompt could ask for the direction of a change ("arttı", "azaldı").
