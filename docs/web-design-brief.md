@@ -67,7 +67,7 @@ What the look consists of:
 | State | What the employee sees |
 |---|---|
 | First run | A heading and one sentence above the examples, shown while the thread is empty |
-| Waiting | The question bubble, then a line with a pulsing dot: "Yanıt hazırlanıyor… 4 sn". The composer is disabled |
+| Waiting | The question bubble, then a soft line that counts the seconds: "Yanıt hazırlanıyor… 4 sn". The composer is disabled |
 | `answered` | Green pill "Yanıtlandı", the answer, the rows, the SQL, the cost line |
 | `clarified` | Amber pill "Netleştirme gerekli" and the question the assistant asks back. The notice appears above the composer |
 | `refused` | Soft red pill "Reddedildi" and the reason |
@@ -107,7 +107,7 @@ A refusal or a failure keeps a full reply in the thread. It is never dimmed, col
 - **Examples** ask at once. They wrap on a wide screen and become one line that scrolls sideways on a narrow one.
 - **Clarification:** the notice appears above the composer with a "Vazgeç" button, and the placeholder changes to "Yanıtınızı yazın…". WP-11 holds the logic.
 - **Focus** is always visible: a ring in the accent colour. The composer's outline thickens and turns to the accent.
-- **Motion** marks a change of state and nothing else: a reply arrives in 180 ms, and the waiting dot pulses. With reduced motion on, nothing moves.
+- **Motion** marks a change of state and nothing else: a question and its reply each arrive in 180 ms. The waiting line does not animate, because its seconds already count up. With reduced motion on, nothing moves.
 
 ## 7. Constraints and open decisions
 

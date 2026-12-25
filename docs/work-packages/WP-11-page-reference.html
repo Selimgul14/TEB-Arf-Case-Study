@@ -9,6 +9,12 @@
   other questions and answers are from eval/runs/dev-06-full.
   Delete this file when the page is built: from then on web_static/ is the truth.
 -->
+<!-- impeccable-disable cramped-padding -->
+<!--
+  Why the line above: the design check reads div.rows as a bordered box with text flush
+  against its edge. The box is the table's scroll container; the table's cells inset the
+  text by 8 px above and below and 16 px at the sides.
+-->
 <html lang="tr">
 <head>
 <meta charset="utf-8">
@@ -123,14 +129,8 @@ button { cursor: pointer; }
 .context { font-size: 0.8125rem; color: var(--ink-soft); }
 /* pre-wrap: an answer that lists months arrives with line breaks, and they must show. */
 .answer { max-width: 68ch; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* Waiting: the text stays readable and a dot beside it pulses. */
+/* Waiting: soft text and nothing that moves. The seconds counting up are the sign of life. */
 .waiting { color: var(--ink-soft); }
-.waiting::before {
-  content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px;
-  border-radius: 50%; background: var(--accent);
-  animation: pulse 1.2s ease-in-out infinite;
-}
-@keyframes pulse { 50% { opacity: 0.25; transform: scale(0.7); } }
 
 /* Result rows. The box is as wide as its content needs, and scrolls both ways inside
    itself, so a long or wide result never stretches the page. */
@@ -235,7 +235,7 @@ tr:last-child td { border-bottom: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .q, .reply, .waiting::before { animation: none; }
+  .q, .reply { animation: none; }
 }
 </style>
 </head>
