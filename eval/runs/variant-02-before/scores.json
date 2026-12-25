@@ -1,0 +1,193 @@
+[
+  {
+    "id": "E16-1",
+    "level": "zor",
+    "tags": [
+      "names",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": false,
+    "verdict": "wrong",
+    "match": "none",
+    "status": "answered",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT COUNT(o.order_id) AS siparis_sayisi FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz'",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' AND c.is_deleted = 0 GROUP BY c.customer_id",
+    "expected_behavior": null,
+    "expected_rows": [],
+    "actual_rows": [
+      [
+        0
+      ]
+    ],
+    "answer": "Kerem Yılmaz 0 sipariş verdi. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir.",
+    "assumptions": [
+      "Sipariş sayılarına iptal edilen siparişler dahildir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT COUNT(o.order_id) AS siparis_sayisi FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz'",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7275,
+    "output_tokens": 185,
+    "estimated_cost_usd": 0.0026449999999999998,
+    "total_seconds": 4.685255600023083,
+    "llm_seconds": 2.186117500066757,
+    "db_seconds": 0.0007540000369772315
+  },
+  {
+    "id": "E21-1",
+    "level": "orta",
+    "tags": [
+      "timezone",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Ocak ayında kaç sipariş verildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01'",
+    "gold_sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01'",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        75
+      ]
+    ],
+    "actual_rows": [
+      [
+        75
+      ]
+    ],
+    "answer": "Ocak 2025'te 75 sipariş verildi. Varsayım: Sipariş sayısına iptal edilen siparişler dahildir. Varsayım: Ocak ayı olarak 2025 yılı Ocak ayı esas alınmıştır.",
+    "assumptions": [
+      "Sipariş sayısına iptal edilen siparişler dahildir.",
+      "Ocak ayı olarak 2025 yılı Ocak ayı esas alınmıştır."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01'",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7268,
+    "output_tokens": 196,
+    "estimated_cost_usd": 0.0026704,
+    "total_seconds": 7.913831799989566,
+    "llm_seconds": 2.5547113000648096,
+    "db_seconds": 0.0006036000559106469
+  },
+  {
+    "id": "E16-2",
+    "level": "zor",
+    "tags": [
+      "names",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": false,
+    "verdict": "wrong",
+    "match": "none",
+    "status": "answered",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT COUNT(o.order_id) AS siparis_sayisi FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz'",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' AND c.is_deleted = 0 GROUP BY c.customer_id",
+    "expected_behavior": null,
+    "expected_rows": [],
+    "actual_rows": [
+      [
+        0
+      ]
+    ],
+    "answer": "Kerem Yılmaz'ın hiç siparişi bulunmuyor (0 sipariş vermiştir). Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Aynı ad ve soyadı taşıyan birden fazla müşteri varsa siparişleri birlikte değerlendirilmiştir.",
+    "assumptions": [
+      "Sipariş sayılarına iptal edilen siparişler dahildir.",
+      "Aynı ad ve soyadı taşıyan birden fazla müşteri varsa siparişleri birlikte değerlendirilmiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT COUNT(o.order_id) AS siparis_sayisi FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz'",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7275,
+    "output_tokens": 725,
+    "estimated_cost_usd": 0.003994999999999999,
+    "total_seconds": 7.850351499975659,
+    "llm_seconds": 3.1198311999905854,
+    "db_seconds": 0.0003717999206855893
+  },
+  {
+    "id": "E21-2",
+    "level": "orta",
+    "tags": [
+      "timezone",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Ocak ayında kaç sipariş verildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01'",
+    "gold_sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01'",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        75
+      ]
+    ],
+    "actual_rows": [
+      [
+        75
+      ]
+    ],
+    "answer": "Ocak ayında 75 sipariş verildi. Varsayım: Ocak ayı için 2025 yılı esas alınmıştır. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir.",
+    "assumptions": [
+      "Ocak ayı için 2025 yılı esas alınmıştır.",
+      "Sipariş sayılarına iptal edilen siparişler dahildir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01'",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7268,
+    "output_tokens": 386,
+    "estimated_cost_usd": 0.0031453999999999996,
+    "total_seconds": 7.963682800065726,
+    "llm_seconds": 2.2463239999487996,
+    "db_seconds": 0.0005726000526919961
+  }
+]

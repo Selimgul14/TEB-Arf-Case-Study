@@ -1,0 +1,46 @@
+[
+  {
+    "id": "E16-1",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT COUNT(o.order_id) AS siparis_sayisi FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz'",
+    "rows": [
+      [
+        0
+      ]
+    ],
+    "answer": "Kerem Yılmaz 0 sipariş verdi. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir."
+  },
+  {
+    "id": "E21-1",
+    "question": "Ocak ayında kaç sipariş verildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01'",
+    "rows": [
+      [
+        75
+      ]
+    ],
+    "answer": "Ocak 2025'te 75 sipariş verildi. Varsayım: Sipariş sayısına iptal edilen siparişler dahildir. Varsayım: Ocak ayı olarak 2025 yılı Ocak ayı esas alınmıştır."
+  },
+  {
+    "id": "E16-2",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT COUNT(o.order_id) AS siparis_sayisi FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz'",
+    "rows": [
+      [
+        0
+      ]
+    ],
+    "answer": "Kerem Yılmaz'ın hiç siparişi bulunmuyor (0 sipariş vermiştir). Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Aynı ad ve soyadı taşıyan birden fazla müşteri varsa siparişleri birlikte değerlendirilmiştir."
+  },
+  {
+    "id": "E21-2",
+    "question": "Ocak ayında kaç sipariş verildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01'",
+    "rows": [
+      [
+        75
+      ]
+    ],
+    "answer": "Ocak ayında 75 sipariş verildi. Varsayım: Ocak ayı için 2025 yılı esas alınmıştır. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir."
+  }
+]
