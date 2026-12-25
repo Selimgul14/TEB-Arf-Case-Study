@@ -1,6 +1,6 @@
 # WP-06: Command-line interface
 
-**Status:** todo
+**Status:** done
 **Depends on:** WP-05 (merged)
 **Wave:** 4
 **Estimated effort:** 45–60 minutes
@@ -139,4 +139,55 @@ python ask.py --db ecommerce_dev.db --batch sample_questions.json --out results.
 
 ## Hand-off notes
 
-_Fill in when done: what you built, deviations and why, the real output of the two brief commands if you had a key, and known gaps._
+**What exists now.** `ask.py` with the three modes, `--json`, `--trace` and `--verbose`, and 36 test cases. The whole suite is 693 passed and 1 skipped (the live Gemini test), on Python 3.13.5 and, from a copy without a `.env`, on 3.14.3.
+
+**The brief's two commands, run for real on 2026-12-25** (15 model calls in total):
+
+```
+> python ask.py --db ecommerce_dev.db --question "Mart ayında kaç sipariş verildi?"
+Mart 2025'te 199 sipariş verilmiştir. Varsayım: 2025 yılının Mart ayı esas alınmıştır. Varsayım: Sipariş sayısına iptal edilen siparişler dahildir.
+
+SQL:
+SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-03'
+```
+
+199 is the reference value in `docs/data-notes.md`.
+
+`--batch sample_questions.json --out results.json`: exit code 0, seven entries with exactly the five keys. V1 to V6 match the company's expected rows (`exact` in `eval/compare.py`). V7 has `sql` and `rows` null and the fixed read-only answer. The questions took 9.9, 5.4, 24.6, 10.2, 13.4, 11.9 and 3.1 seconds. No fallback to the lighter model was reported.
+
+This is one run on the dev database, not a measurement: it is not under `eval/runs/`, so no report may quote it. WP-08 produces the numbers.
+
+**Differences from the specification**
+
+| Change | Why |
+|---|---|
+| The output file is also written once before the first question | A path that cannot be written is reported before any quota is spent. It also makes an empty batch produce `[]` |
+| A failed write during the batch is logged, and tried again after the next question; only the last write must succeed | `os.replace` fails on Windows while another program has the file open. Stopping there would throw away the rest of the batch |
+| stdin is set to UTF-8 too | Git Bash pipes the input of the chat, and Turkish letters would arrive garbled |
+| Files are written with `errors="replace"` | JSON may carry half an emoji (`\ud83d`), from the input or from the model, and UTF-8 cannot encode it. It would have ended the batch |
+| A `.env` that is not UTF-8 gives a Turkish message and exit code 2 | `echo GEMINI_API_KEY=... > .env` in Windows PowerShell 5.1 writes UTF-16, which crashed with a traceback |
+| `--json` without `--question` is a usage error, and `--trace` also works with `--chat` | Ignoring an option silently hides a mistake |
+| Leaving the chat accepts `ÇIKIŞ` and `cikis` | The input is folded with `fold_tr` |
+| Ten strings added to `messages.py`. The help texts stay in `ask.py` | The help texts are only read beside the option they describe |
+
+**For the packages that build on this**
+
+- **WP-08:** `--trace FILE` gives tokens, seconds and attempts per question. V3 took 24.6 s against 5 to 13 s for the others. The cause was not investigated: retries are logged at debug level, so the output does not say whether there was one.
+- **WP-08:** V4 stated a company rule as an assumption ("Hesabını silmiş müşteriler dahil edilmemiştir"), which the prompt asks the model not to do. Harmless, but it makes answers longer.
+- **WP-10:** the README should tell graders to copy `.env.example` instead of using `echo`, and to expect roughly 10 seconds per question.
+
+**Known gaps**
+
+- argparse's own words stay English (`usage`, `options`, `the following arguments are required`). Translating them would mean replacing its internals.
+- In the chat, a new question typed right after a clarifying question is taken as the reply to it.
+- `--db` pointing to a very large or slow file has not been tried.
+
+**Proof**
+
+```
+python -m pytest tests/test_cli.py -q     # 36 passed
+python -m pytest -q                       # 693 passed, 1 skipped
+python ask.py --help                      # exit code 0
+```
+
+The tests were also checked by breaking a copy of `ask.py` in 16 ways. 15 made a test fail. The other one showed that an `encoding` argument for `.env` was unnecessary, because `python-dotenv` already accepts a byte-order mark, so the argument was removed.
