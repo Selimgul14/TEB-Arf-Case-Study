@@ -167,7 +167,7 @@ Every number carries its run name. Before finishing, check each one against the 
 
 ## Hand-off notes
 
-_In progress. Done so far: preflight, both baselines (`dev-01`, `variant-01`) the fixes for E16 and E04, and a full run on both databases with the new prompt._
+_In progress. Done so far: preflight, both baselines (`dev-01`, `variant-01`) the fixes for E16 and E04, a full run on both databases with the new prompt, and the wording of E12, V4, E15 and E16. Next: choose the default planning model, then the final runs and the report._
 
 ### Quota
 
@@ -176,7 +176,7 @@ One full run is 38 planning calls (26 SQL and 12 behaviour questions) and about 
 | Model | Requests per day | Source |
 |---|---|---|
 | `gemini-helium` | **20** | The API's own 429 on 2026-12-25: `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue = 20` |
-| `gemini-3.5-flash-lite` | not confirmed; 500 is an unofficial reading | About 310 calls used on 2026-12-25 without reaching a limit |
+| `gemini-3.5-flash-lite` | not confirmed; 500 is an unofficial reading | About 350 calls used on 2026-12-25 without reaching a limit |
 
 20 a day is half a run, so step 0 applies: the main runs plan with `gemini-3.5-flash-lite` (`NL2SQL_MODEL`), and `gemini-helium` is compared on a subset. The quota comes back at midnight Pacific time, 11:00 in Türkiye.
 
@@ -286,9 +286,26 @@ All 39 questions once on each database, planned by `gemini-3.5-flash-lite`, cach
 | E16 on the variant | This query used an inner join, unlike the six in step 2. An existing customer without orders would then also get "kayıt bulunamadı" | `belirsizlik politikası` |
 | E15 | Still "değişti" without a direction, in all four full runs | `cevap metni` |
 
+### Iterations: the wording of E12, V4, E15 and E16
+
+`gemini-3.5-flash-lite` planned every run, cache off, 44 calls.
+
+| Step | Change | Result | Runs |
+|---|---|---|---|
+| 4 | One fixed sentence whenever a query leaves out deleted customers, in the rule and in every example | V4 and E12: 12 of 12 answers carry it, on both databases. Before, E12 left it out in 2 of 5 answers and V4 once said the opposite | `dev-08-deleted`, `variant-08-deleted` |
+| 5 | Two rules for the answer sentence: say "arttı" or "azaldı", and tell customers with one name apart by number | E15: 4 of 4 say "arttı", before 4 of 4 said "değişti". E22: 2 of 2 "azaldı" on dev, 2 of 2 "arttı" on the variant. E16 on dev: 2 of 2 name the customer numbers | `dev-09-answer`, `variant-09-answer` |
+
+All changes are kept. The two rules of step 5 were made together, because they touch different questions.
+
+**The cause of E12 and V4 was in our own examples.** Four examples leave out deleted customers; two said so and two did not. They now share the constant `messages.DELETED_LEFT_OUT`, and `test_prompts.py` fails if an example and the rule disagree again.
+
+**E22 is new:** "Aralık 2025'te ciro, Kasım 2025'e göre yüzde kaç değişti?" E15 is a rise on both databases, so no question could show a fall worded as a rise. E22 is a fall on dev (-5.95) and a rise on the variant (32.08). A full run is now 40 questions.
+
+**What the program does not check:** the number check compares digits without the sign, so "5,95 arttı" for a fall would pass it. The direction depends on the model. The score cannot see it either; these sentences were read one by one.
+
+**Not measured yet:** whether steps 4 and 5 moved any other question. The final runs will show it.
+
 ### Next hypotheses, not tried yet
 
-1. **E12 and V4:** giving the exact sentence for this default reading ("Hesabını silmiş müşteriler dahil edilmemiştir.") should stop both the omission and the reversed wording.
-2. **E05:** one default reading for shares of customers would make the denominator stable.
-3. **E15 and E16:** the answer prompt could ask for the direction of a change, and for the customer number when two rows carry the same name.
-4. **Rules stated as assumptions:** one more example with an empty `assumptions` list may help. Low priority, and it works against 1.
+1. **E05:** one default reading for shares of customers would make the denominator stable.
+2. **Rules stated as assumptions**, cancelled orders above all: one more example with an empty `assumptions` list may help. Low priority, because no number changes.
