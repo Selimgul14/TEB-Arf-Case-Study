@@ -33,6 +33,9 @@ LLM_UNAVAILABLE = (
 )
 EMPTY_QUESTION = "Lütfen bir soru yazın."
 NO_ROWS = "Bu soruya uyan kayıt bulunamadı."
+
+# The model copies this one into its assumptions. In its own words it once said the opposite.
+DELETED_LEFT_OUT = "Hesabını silmiş müşteriler dahil edilmemiştir."
 ASSUMPTION_PREFIX = "Varsayım: "
 TRUNCATED_NOTE = "Sonuç çok uzun olduğu için yalnızca ilk {n} satır gösteriliyor."
 EMAIL_MASK = "[e-posta gizlendi]"

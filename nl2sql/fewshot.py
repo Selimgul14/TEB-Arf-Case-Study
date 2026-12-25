@@ -10,6 +10,7 @@ Otherwise the evaluation would measure copying.
 
 from __future__ import annotations
 
+from nl2sql import messages
 from nl2sql.turkish import city_norm_sql, fold_tr
 from nl2sql.types import Example
 
@@ -60,8 +61,7 @@ EXAMPLES: list[Example] = [
         """),
         assumptions=("İadeler, ait oldukları siparişin tarihine göre düşülmüştür.",),
     ),
-    # City normalisation. signup_date is already a local date, so it is not shifted. Leaving out
-    # deleted customers is a company rule, so there is no assumption to state.
+    # City normalisation. signup_date is already a local date, so it is not shifted.
     Example(
         question="2025'te İzmir'den kaç yeni müşteri üye oldu?",
         sql=_one_line(f"""
@@ -71,6 +71,7 @@ EXAMPLES: list[Example] = [
               AND strftime('%Y', c.signup_date) = '2025'
               AND {_CITY_KEY} = 'izmir'
         """),
+        assumptions=(messages.DELETED_LEFT_OUT,),
     ),
     # Grouping by the normalised city, with one readable label per group and unknown cities out.
     Example(
@@ -84,7 +85,10 @@ EXAMPLES: list[Example] = [
             ORDER BY musteri_sayisi DESC, sehir
             LIMIT 3
         """),
-        assumptions=("Şehri kayıtlı olmayan müşteriler dahil edilmemiştir.",),
+        assumptions=(
+            "Şehri kayıtlı olmayan müşteriler dahil edilmemiştir.",
+            messages.DELETED_LEFT_OUT,
+        ),
     ),
     # One category with everything below it, and a top N with a tie-breaker.
     Example(
@@ -206,7 +210,7 @@ EXAMPLES: list[Example] = [
         """),
         assumptions=(
             "2025 yılının ikinci çeyreği (Nisan-Haziran) esas alınmıştır.",
-            "Hesabını silmiş müşteriler listeye alınmamıştır.",
+            messages.DELETED_LEFT_OUT,
         ),
     ),
     # A total about a named customer, still one row per customer. LEFT JOIN keeps a customer who

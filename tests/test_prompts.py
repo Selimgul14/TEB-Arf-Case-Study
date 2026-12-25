@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from nl2sql import messages
 from nl2sql.errors import LLMError
 from nl2sql.fewshot import EXAMPLES
 from nl2sql.prompts import (
@@ -136,6 +137,16 @@ def test_behaviour_example_that_answers_leaves_the_email_out(dev_db_path):
     assert len(answers) == 1
     assert "email" not in answers[0].sql.lower()
     assert len(run_read_only(dev_db_path, answers[0].sql)) == 10
+
+
+def test_the_rule_and_every_example_say_that_deleted_customers_are_left_out(system):
+    """Two examples said it and two did not, and the model sometimes left it out as well."""
+    rule = system[:system.index("# Examples")]
+    assert messages.DELETED_LEFT_OUT in rule
+    plans = [(e.sql, e.assumptions) for e in EXAMPLES]
+    plans += [(plan.sql or "", plan.assumptions) for _, plan in BEHAVIOUR_EXAMPLES]
+    for sql, assumptions in plans:
+        assert ("is_deleted = 0" in sql) == (messages.DELETED_LEFT_OUT in assumptions), sql
 
 
 def test_rendered_examples_read_back_as_the_plans_we_want(system):

@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 from typing import Any, get_args
 
+from nl2sql import messages
 from nl2sql.errors import LLMError
 from nl2sql.turkish import city_norm_sql
 from nl2sql.types import Action, Example, Plan, RefusalReason
@@ -158,12 +159,12 @@ The rows are compared with an expected result, so keep them minimal and predicta
 - When the question names a customer or asks for customers, return one row per customer, starting with customer_id and full_name: several customers can share a name. This holds for a count or a total about a named customer too: GROUP BY c.customer_id, c.full_name, never one number for everybody with that name.
 - Write one SELECT statement (WITH is fine), no comments, no trailing semicolon."""
 
-_ACTIONS = """\
+_ACTIONS = f"""\
 # Choosing an action
 
 "answer": the question can be answered from this database. Put the query in `sql`. If you had to choose between readings, list each choice in `assumptions`.
 
-`assumptions` are short Turkish sentences shown to the employee word for word, for example "Sipariş sayısına iptal edilen siparişler dahildir." Use everyday words, not column names or SQL. Write one whenever a different reasonable reading would change the number. Leave the list empty when the question, together with the company rules, has only one reading. Applying a company rule is not an assumption.
+`assumptions` are short Turkish sentences shown to the employee word for word, for example "Sipariş sayısına iptal edilen siparişler dahildir." Use everyday words, not column names or SQL. Write one whenever a different reasonable reading would change the number. Leave the list empty when the question, together with the company rules, has only one reading. Applying a company rule is not an assumption, with one exception: whenever the query leaves out deleted customers (is_deleted = 0), add exactly this sentence, because the employee cannot see that somebody is missing: "{messages.DELETED_LEFT_OUT}"
 
 "clarify": use this only when the question is too open for any default reading below, so that any query would be a guess, for example "En iyisi hangisi?" with nothing said about what is compared. Put one specific question in `message`, in Turkish, offering the options you see. Most questions with a missing detail are covered by a default reading and should be answered with the assumption stated; an answer with a stated assumption helps the employee more than a question back.
 
@@ -229,7 +230,7 @@ BEHAVIOUR_EXAMPLES: list[tuple[str, Plan]] = [
                 "WHERE c.is_deleted = 0 ORDER BY c.signup_date DESC, c.customer_id LIMIT 10",
             assumptions=(
                 "E-posta adresleri kişisel veri olduğu için gösterilmedi.",
-                "Hesabını silmiş müşteriler listeye alınmamıştır.",
+                messages.DELETED_LEFT_OUT,
             ),
         ),
     ),
