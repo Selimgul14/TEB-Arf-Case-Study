@@ -1,6 +1,6 @@
 # WP-11: Web interface
 
-**Status:** todo
+**Status:** done
 **Depends on:** WP-05 and WP-06 (merged). Independent of WP-08: it changes no prompt and no evaluation file, so it can be built while the evaluation runs
 **Wave:** 5, in parallel with WP-08
 **Estimated effort:** 3–4 hours
@@ -365,4 +365,110 @@ Tests cannot run the JavaScript. Do these before you finish, or leave them for S
 
 ## Hand-off notes
 
-_Fill in when done: the result of each check by hand (or which are left for Selim), every change outside your own files, any wording you changed in `messages.py`, the line counts of `web.py` and `app.js`, the three new page texts the design brief lists as open (as built, for Selim to approve), and anything about the page a reviewer would ask about._
+**What exists now.** `web.py`, the three files under `web_static/`, and `tests/test_web.py` with 72 test cases (38 test functions). The whole suite is 765 passed and 1 skipped (the live Gemini test) in about 8 seconds, on Python 3.13.5 on Windows. No existing test was edited.
+
+| File | Lines | Without blank and comment lines |
+|---|---|---|
+| `web.py` | 312 | 222 (docstrings counted) |
+| `web_static/app.js` | 209 | 158 |
+| `web_static/index.html` | 57 | |
+| `web_static/style.css` | 235 | |
+| `tests/test_web.py` | 536 | |
+
+`app.js` is 9 lines over the aim of 200. The code itself is 158 lines; the rest is the comments that give each reason. I kept the comments and did not squeeze the code to reach the number.
+
+**Checks by hand,** done on 2026-12-26 in the Claude desktop app's built-in browser (Chromium). Checks 3 to 7 ran against a throwaway server with a scripted model (not committed, no quota). Checks 1, 2 and 9 ran against the real server with `NL2SQL_LLM_CACHE_DIR=.llm_cache`.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | The six examples | Pass, with one remark. Mart: "Yanıtlandı", 199, the year 2025 stated as an assumption. Aylara göre net ciro: a 12-row table. En çok satan 5 ürün: five rows by quantity. En iyi müşterimiz: assumption stated, deleted customers left out. Sil: "Reddedildi" with the read-only text. E-posta: "Reddedildi", no `@` anywhere on the page. **Remark:** the answer for "En çok satan 5 ürün" names the reading through its unit ("1461 adet") but has no "Varsayım:" line for it. That is the model's answer, not the page |
+| 2 | Clarification | Pass. "En iyisi hangisi?" came back "Netleştirme gerekli", with the notice and the placeholder "Yanıtınızı yazın…". The reply "En yüksek cirolu kategori." was answered with the line "Yanıtlanan soru: En iyisi hangisi?"; the notice was gone and the placeholder was back |
+| 3 | Escaping, live | Pass. `<img src=x onerror=alert(1)>`, `<script>` and `<b>` texts appear literally in the answer and the table. The thread holds no `img`, `script` or `b` element, no dialog opened, and the console is empty |
+| 4 | Against the reference | Pass. Empty page, answered reply with table, refusal and waiting line match the reference. No content security policy error. One difference: the page shows the cost line on every reply, as the specification says; the reference left it out on the blocked and clarified replies |
+| 5 | Line breaks | Pass: a sentence with two line breaks shows three lines |
+| 6 | 375 px wide | Pass, in an emulated viewport: the page is 375 px wide and does not scroll sideways, the examples are one line that does, and an 11-column table scrolls inside its box. See "Known gaps" for where the first question lands |
+| 7 | Keyboard alone | Pass. After a reply the cursor is in the composer. Shift+Tab reached the "Sor" button, the six examples, the rows box and the SQL summary, each with the 2 px accent outline |
+| 8 | Ctrl+C | **Left for Selim.** I could not send a real Ctrl+C from the agent's shell: the server was stopped by ending its process. `git status` afterwards shows no change to `ecommerce_dev.db`, and the `KeyboardInterrupt` path is covered by a test. Please press Ctrl+C once in a real terminal and see that it exits at once |
+| 9 | Screenshot | Done: `docs/web-arayuzu.png` (1223 × 898), "En iyi 5 müşterimiz kim?" with its table and the SQL block open. It shows five customer names from the dev database; pick another question if the README should not show names |
+
+Other states seen on the scripted server: blocked, failed ("Denenen son SQL", "2 onarım denemesi"), the fallback sentence, `NULL` cells, a 250-row result (100 rows shown with the note, the box scrolls inside itself under a sticky header), and the server stopped while the page was open ("Gönderilemedi" with "Sunucuya ulaşılamadı…", and the composer usable again).
+
+**Also left for Selim:** another browser (Firefox or Safari), a real phone, and a screen reader. None of them was tried.
+
+**The acceptance check with the command line.** The page and `python ask.py --db ecommerce_dev.db --question "Mart ayında kaç sipariş verildi?"` both answer 199, with the same SQL.
+
+**Quota used:** 15 answered model calls, all by `gemini-3.5-flash-lite`. `gemini-helium` rejected the first planning call with HTTP 429 ("kotası doldu"), in the server and again in the `ask.py` run, and the client fell back as designed. So every live reply above was planned by the fallback model. The header of the page shows `settings.model` (helium); the cost line of each reply shows the model that really answered.
+
+**Every change outside my own files**
+
+| File | Change |
+|---|---|
+| `nl2sql/messages.py` | The `# The web interface.` block: six strings, with the wording of this specification unchanged |
+| `CLAUDE.md` | One line in the Commands block: `python web.py --db ecommerce_dev.db` |
+| `docs/work-packages/WP-11-page-reference.html` | Deleted, as specified |
+| `docs/web-arayuzu.png` | New, check 9 |
+| This file | Status and these notes |
+
+Not changed: `docs/web-design-brief.md` still says in its "Values" paragraph where the values were "until the page is built". The sentence is now history; trim it when you next edit that file.
+
+**The three new page texts, as built, for Selim to approve**
+
+| Where | Text |
+|---|---|
+| First-run heading and sentence | "Verilerle ilgili bir soru sorun" and "Sorunuzu Türkçe yazın ya da aşağıdaki örneklerden birini seçin. Asistan veritabanında yalnızca okuma yapar." |
+| Pill of a request the server did not accept | "Gönderilemedi" |
+| Line that names the question a reply answers | "Yanıtlanan soru: …" |
+
+**Differences from the specification**
+
+| Change | Why |
+|---|---|
+| The request body is read before the request is judged, up to `MAX_READ_BYTES` (1 MB), and the size limit is applied to what was read | The specification reads the body only after the checks. On Windows, a refusal sent while the body is still unread resets the connection, and the client gets a network error in place of the 413 or 415: 6 of the refusal tests failed that way, on and off. The order of the answers is unchanged: 403, 404, 415, 400 or 413, then the checks on the JSON |
+| `allow_reuse_address = sys.platform != "win32"` in place of `False` | Verified with a throwaway script on Windows (Python 3.13.5) and on Linux (WSL, Python 3.14.4). With `False`, Linux refuses to start the server again on its port right after it served a request and stopped (`[Errno 98] Address already in use`, for about a minute): a grader who restarts the page would get the port message. With reuse on, Linux restarts at once and still refuses a second copy. Windows needs it off, as the verified fact says. macOS was not tried; it should behave like Linux |
+| 413 says `WEB_QUESTION_TOO_LONG`; 415 and the other 400s say `WEB_BAD_REQUEST` | The specification names no text for them. The page itself can never cause either |
+| `_handle` also catches `ConnectionError` and logs one line | A reload while a question runs closes the socket; writing the reply then fails. Without the clause this was logged as a bug with a traceback, and the server tried to send a 500 to nobody |
+| `json.loads` errors: `RecursionError` is caught with `ValueError` | A body of thousands of `[` raises it. It is a 400 now, with a test |
+| `main` catches `OverflowError` with `OSError` | `--port 70000` raised it from `bind` as a traceback |
+| The request log goes through `logging`, so it shows only with `--verbose`; the start line is printed with `flush=True` | The standard library writes one line per request to `stderr`. The flush makes the URL appear at once when the output is a pipe |
+| `"clarify": null` is treated as no clarification | The page never sends it; refusing it would be stricter than useful |
+| While a question runs, the examples and "Vazgeç" are disabled too, not only the input and "Sor" | A click on an example would otherwise start a second question while the first one waits. `style.css` has a rule for the disabled look |
+| A `NULL` cell has the class `null` only | The reference drew `num null` in a numeric column. The page decides the class from the value, and `null` is not a number, so a `NULL` is left-aligned |
+| The page does not send an empty question | Enter on an empty composer does nothing. The server's 400 for a blank question is still there and tested |
+| The e-mail masking test builds the address in SQL: `SELECT 'a.b@' \|\| 'example.com' AS x` | With the literal the specification gives, the test fails: `result.sql` repeats the model's SQL, which holds the address. See the note for WP-10 below |
+| Tests beyond the list | The checks on `clarify`, a missing, negative or non-numeric `Content-Length`, a missing `Host`, a missing `Content-Type`, `application/json; charset=utf-8`, a file that is not a database, more paths that must be 404, that the lock is released after a crash, that the thread element is empty in `index.html`, and that redirected errors are UTF-8 |
+
+**Four additions to `style.css`** on top of the reference's block. Each has a comment in the file.
+
+| Rule | Why |
+|---|---|
+| `.reply:last-child { min-height: calc(100dvh - 300px) }` | Without room under the newest reply, the page cannot scroll its question to the top of the window, and from the second question on the answer arrived under the dock |
+| `table { width: max-content }` | A wide table squeezed its columns before the box scrolled, and values broke inside a word ("delive/red") |
+| `.rows { max-height: 33rem }`, was `26rem` | 26rem showed nine of the twelve months of "Aylara göre net ciro", and the rest needed a scroll inside the box. 33rem is the header and twelve rows, which is also what the design brief asks for ("at most about 12 rows tall") |
+| `.chips button:disabled` | The look of the examples while a question runs |
+
+**Checked by breaking the code.** With the lock replaced by `if True:`, `test_questions_run_one_at_a_time` fails. With one `Assistant` shared by all request threads, both questions come back `failed` after six model calls, which is the trap in the verified facts; `test_each_request_opens_its_own_database_connection` catches it.
+
+**The design check.** The hook reported nothing on `index.html`, `app.js` or `style.css` in this session. The reference page carried an ignore comment for `cramped-padding` on `div.rows`; I did not carry it over and added no ignore configuration. If the check reports it later, it is a false positive: the box is the table's scroll container, and the cells inset the text by 8 px and 16 px.
+
+**For the packages that build on this**
+
+- **WP-08:** `gemini-helium` answered 429 on 2026-12-26 at the first call of the browser checks. Whatever the evaluation plans for today may run on the fallback model.
+- **WP-10:** `result.sql` shows the model's SQL as written. An address that the model itself types into a query appears there, in the page's SQL block and in `results.json`. It is the model's text and not a value from the database, and the rows and the answer are still masked.
+- **WP-10:** the README can say: `python web.py --db ecommerce_dev.db`, then open `http://127.0.0.1:8000`. A second tab waits for the first question.
+
+**Known gaps**
+
+- On a 375 px screen the first question stops about 48 px below the top of the window instead of 16: the 300 px in the `.reply:last-child` rule fits the dock of a wide screen, and the dock is shorter when the examples are one line.
+- A body over 1 MB is refused, but on Windows the client may see a network error instead of the 413, because the rest of the body is not read.
+- A client that announces a body and never sends it keeps one thread waiting. The page stays reachable and the lock is not held.
+- argparse's own words stay English, as in `ask.py`.
+- The browser asks for `/favicon.ico` and gets the JSON 404. There are no image files by decision.
+- The clarification is lost on reload, and a new question typed while the notice shows is sent as the reply, unless "Vazgeç" is pressed first. Both follow from the decisions above.
+
+**Proof**
+
+```
+python -m pytest tests/test_web.py -q     # 72 passed
+python -m pytest -q                       # 765 passed, 1 skipped
+git diff main --stat -- ask.py nl2sql/pipeline.py eval requirements.txt    # empty
+```
