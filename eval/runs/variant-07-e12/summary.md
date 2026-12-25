@@ -101,4 +101,4 @@ SELECT c.customer_id AS musteri_no, c.full_name AS musteri, ROUND(SUM(r.refund_a
 - Durum: `answered`, SQL denemesi: 1
 - Cevap: İade tutarı en yüksek 5 müşterimiz şunlardır: Umut Güneş 71.484,80 TL, Barış Çınar 55.486,71 TL, Işıl Işık 52.328,48 TL, Barış Öztürk 47.429,09 TL ve Gökçe Duman 46.221,89 TL.
 
-**Teşhis:** 
+**Teşhis:** `belirsizlik politikası`. variant-06-full koşusundaki E12 ile aynı: satırlar doğru, silinmiş müşterilerin dışarıda bırakıldığı söylenmiyor.

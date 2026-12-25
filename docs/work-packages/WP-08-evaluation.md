@@ -167,7 +167,7 @@ Every number carries its run name. Before finishing, check each one against the 
 
 ## Hand-off notes
 
-_In progress. Done so far: preflight, both baselines (`dev-01`, `variant-01`) and the fixes for E16 and E04. Next: a full run on both databases with the new prompt._
+_In progress. Done so far: preflight, both baselines (`dev-01`, `variant-01`) the fixes for E16 and E04, and a full run on both databases with the new prompt._
 
 ### Quota
 
@@ -176,7 +176,7 @@ One full run is 38 planning calls (26 SQL and 12 behaviour questions) and about 
 | Model | Requests per day | Source |
 |---|---|---|
 | `gemini-helium` | **20** | The API's own 429 on 2026-12-25: `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue = 20` |
-| `gemini-3.5-flash-lite` | not confirmed; 500 is an unofficial reading | About 170 calls used on 2026-12-25 without reaching a limit |
+| `gemini-3.5-flash-lite` | not confirmed; 500 is an unofficial reading | About 310 calls used on 2026-12-25 without reaching a limit |
 
 20 a day is half a run, so step 0 applies: the main runs plan with `gemini-3.5-flash-lite` (`NL2SQL_MODEL`), and `gemini-helium` is compared on a subset. The quota comes back at midnight Pacific time, 11:00 in Türkiye.
 
@@ -251,7 +251,7 @@ All three changes are kept.
 
 **E04 is not proven fixed.** The mistake was seen once, in `dev-01`, and did not come back in five answers with the old wording (`variant-01` and the four in the "before" runs), so four correct answers with the new wording say little. The change is kept because it states what the query must do and nothing got worse. A likely reason for the original mistake: on dev the prompt says that every order is from 2025, so the year looks redundant, and there it is.
 
-**Not measured yet:** whether these changes moved any other question. That needs a full run on both databases.
+Whether these changes moved any other question is measured in the full runs below.
 
 **Changes outside the prompt**
 
@@ -261,8 +261,34 @@ All three changes are kept.
 
 **A gap in the scoring.** `requires_assumption` only checks that some assumption is stated. In `dev-02-before`, E21-1 never mentions which year it used and still counts as `correct`, because it states another assumption.
 
+### Full runs with the new prompt: `dev-06-full` and `variant-06-full`
+
+All 39 questions once on each database, planned by `gemini-3.5-flash-lite`, cache off. 131 calls, no repairs, no failures of the model.
+
+| | Baseline | New prompt | What changed |
+|---|---|---|---|
+| Dev, SQL | 26/26 (`dev-01`, two planning models) | 27/27 | E21 is new |
+| Variant, SQL | 25/26 (`variant-01`) | 26/27 | E16 fixed, E12 lost, E21 is new |
+| Behaviour, each database | 12/12 | 12/12 | nothing |
+
+**No number got worse.** Every question asked in both prompts returns the same rows as before, except E16 (fixed) and E05 on dev (the other accepted denominator, see below).
+
+**E12 "İade tutarı en yüksek 5 müşterimiz kim?" on the variant** (`belirsizlik politikası`, verdict `silent_guess`). The rows are right and deleted customers are left out, but the answer does not say so. Asked three more times (`variant-07-e12`, 6 calls), it stated this twice and left it out once. With the new prompt the statement is there in 3 of 5 answers over both databases; with the old prompt in 2 of 2. **That is too few to tell whether the prompt changes caused it.** The prompt itself pulls both ways: the default readings say to state it, while "applying a company rule is not an assumption" and rule 4, on leaving deleted customers out of counts, suggest silence.
+
+**V4 in `dev-06-full` states the opposite of what was done.** The query leaves deleted customers out, and the answer says "Hesabını silmiş müşteriler hesaba katılmıştır". The number, 88, is right, so the verdict is `correct`. I compared all 75 statements about deleted customers and cancelled orders, in every run up to `variant-06-full`, with their queries: this is the only contradiction.
+
+**Other observations**
+
+| Question | Observation | Category |
+|---|---|---|
+| E05 | Dev moved from 34.76 to 35.87. Three of the four full runs leave customers without a city out of the denominator, one keeps them | `belirsizlik politikası` |
+| E16 on dev | "biri 2 sipariş, diğerleri ise 5 sipariş" for two customers: the plural is wrong, and the reader cannot tell which customer is which | `cevap metni` |
+| E16 on the variant | This query used an inner join, unlike the six in step 2. An existing customer without orders would then also get "kayıt bulunamadı" | `belirsizlik politikası` |
+| E15 | Still "değişti" without a direction, in all four full runs | `cevap metni` |
+
 ### Next hypotheses, not tried yet
 
-1. **E05:** one default reading for shares of customers would make the denominator stable.
-2. **Rules stated as assumptions:** one more example with an empty `assumptions` list may help. Low priority, because no number changes.
-3. **E15:** the answer prompt could ask for the direction of a change ("arttı", "azaldı").
+1. **E12 and V4:** giving the exact sentence for this default reading ("Hesabını silmiş müşteriler dahil edilmemiştir.") should stop both the omission and the reversed wording.
+2. **E05:** one default reading for shares of customers would make the denominator stable.
+3. **E15 and E16:** the answer prompt could ask for the direction of a change, and for the customer number when two rows carry the same name.
+4. **Rules stated as assumptions:** one more example with an empty `assumptions` list may help. Low priority, and it works against 1.
