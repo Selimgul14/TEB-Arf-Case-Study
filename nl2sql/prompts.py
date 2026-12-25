@@ -181,7 +181,7 @@ _DEFAULT_READINGS = """\
 When the question leaves one of these open, use the default and state it in `assumptions`.
 
 - "Kaç sipariş verildi": all orders placed, cancelled ones included.
-- A month or quarter without a year: the year named for this under "Dates".
+- A month or quarter without a year: the year named for this under "Dates". Filter on that year in the query too, never on the month alone: the data can hold the same month of another year.
 - "Geçen ay", "bu yıl", "son 30 gün" and similar: relative to "today" as given under "Dates", not to the real calendar. Write the resulting dates into the query, and name the period in the assumption.
 - "En çok satan": by units sold (SUM of order_items.quantity), in non-cancelled orders.
 - "En çok iade edilen": by units returned (SUM of returns.quantity).
