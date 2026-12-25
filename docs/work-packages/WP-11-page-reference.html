@@ -1,0 +1,386 @@
+<!doctype html>
+<!--
+  Reference for WP-11: the page with every state on screen at once, with no script.
+  The <style> block below is the starting point for web_static/style.css and the markup
+  shows the elements and class names app.js builds. It is a catalogue of states, so it
+  shows combinations a real session never has (a waiting reply under a finished thread,
+  a seven-row table with the "first 100 rows" note). The timings, the token counts, the
+  failed example and the reply after the clarification are made up for the layout; the
+  other questions and answers are from eval/runs/dev-06-full.
+  Delete this file when the page is built: from then on web_static/ is the truth.
+-->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuzey Market Veri Asistanı</title>
+<style>
+:root {
+  /* Surfaces and text. Light only: the page is used at an office desk by day. */
+  --bg: #ffffff;
+  --surface: #f0f4f9;         /* question bubble, composer, table head, SQL block */
+  --surface-strong: #dde3ea;  /* hover and pressed */
+  --ink: #1f1f1f;
+  --ink-soft: #444746;        /* secondary text */
+  --line: #747775;            /* outlines of controls: 4.5:1 on the page */
+  --line-soft: #e1e3e1;       /* rules inside a table */
+  --accent: #0b57d0;          /* the one action colour: Sor, links, focus */
+
+  /* Outcomes: a tint with dark text of its own hue. The word is always there,
+     so colour is never the only signal. */
+  --answered-bg: #c4eed0;  --answered-ink: #0a3818;
+  --clarified-bg: #ffe08a; --clarified-ink: #4a3500;
+  --refused-bg: #f9dedc;   --refused-ink: #8c1d18;
+  --blocked-bg: #b3261e;   --blocked-ink: #ffffff;  /* solid: the safety layer stopped a query */
+  --failed-bg: #e3e3e3;    --failed-ink: #1f1f1f;
+
+  --radius: 12px;
+  --column: 760px;            /* one reading column, as chat assistants use */
+  --gutter: 24px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;              /* header, thread that grows, dock at the bottom */
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+::selection { background: #c2d7f7; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* A label a screen reader announces and the eye does not need: the placeholder and
+   the Sor button already say what the field is for. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+/* ---- Header ---- */
+.top {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 2px 24px;
+  padding: 18px var(--gutter);
+}
+.top h1 { margin: 0; font-size: 1.25rem; font-weight: 500; line-height: 1.3; }
+.facts { margin: 0; font-size: 0.8125rem; color: var(--ink-soft); }
+
+/* ---- Thread ---- */
+.thread {
+  flex: 1;
+  width: 100%; max-width: var(--column);
+  margin: 0 auto;
+  padding: 8px var(--gutter) 32px;
+  display: flex; flex-direction: column;
+}
+/* The first-run text shows only while the thread has no element in it. */
+.intro { display: none; }
+.thread:empty + .intro {
+  display: block;
+  width: 100%; max-width: var(--column);
+  margin: 0 auto; padding: 0 var(--gutter) 40px;
+}
+.intro h2 { margin: 0 0 8px; font-size: 1.75rem; font-weight: 500; line-height: 1.25; }
+.intro p { margin: 0; max-width: 60ch; color: var(--ink-soft); }
+
+.q, .reply { animation: arrive 180ms ease-out; }
+@keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
+
+/* The employee's question: the only bubble, on the right. */
+.q {
+  align-self: flex-end;
+  max-width: 80%;
+  margin: 32px 0 16px;       /* far from the reply above, close to its own reply */
+  padding: 12px 18px;
+  background: var(--surface);
+  border-radius: 20px 20px 4px 20px;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 16px;
+}
+.q:first-child { margin-top: 8px; }
+
+/* The reply: plain text on the page, no bubble. */
+.reply > * { margin: 0 0 12px; }
+.reply > :last-child { margin-bottom: 0; }
+.pill {
+  width: fit-content;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 0.8125rem; font-weight: 600; line-height: 1.7;
+}
+.pill-answered  { background: var(--answered-bg);  color: var(--answered-ink); }
+.pill-clarified { background: var(--clarified-bg); color: var(--clarified-ink); }
+.pill-refused   { background: var(--refused-bg);   color: var(--refused-ink); }
+.pill-blocked   { background: var(--blocked-bg);   color: var(--blocked-ink); }
+.pill-failed    { background: var(--failed-bg);    color: var(--failed-ink); }
+.context { font-size: 0.8125rem; color: var(--ink-soft); }
+/* pre-wrap: an answer that lists months arrives with line breaks, and they must show. */
+.answer { max-width: 68ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Waiting: the text stays readable and a dot beside it pulses. */
+.waiting { color: var(--ink-soft); }
+.waiting::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px;
+  border-radius: 50%; background: var(--accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse { 50% { opacity: 0.25; transform: scale(0.7); } }
+
+/* Result rows. The box is as wide as its content needs, and scrolls both ways inside
+   itself, so a long or wide result never stretches the page. */
+.rows {
+  width: fit-content; max-width: 100%;
+  max-height: 26rem;
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+}
+table { border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+th, td {
+  padding: 8px 16px;
+  text-align: left; vertical-align: top;
+  border-bottom: 1px solid var(--line-soft);
+  max-width: 40ch; overflow-wrap: anywhere;
+}
+th {
+  position: sticky; top: 0;   /* the column names stay while the rows scroll */
+  background: var(--surface);
+  color: var(--ink-soft); font-weight: 600; white-space: nowrap;
+}
+tr:last-child td { border-bottom: 0; }
+.num { text-align: right; }
+.null { color: var(--ink-soft); font-style: italic; }
+.small { font-size: 0.8125rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.sql summary { width: fit-content; color: var(--accent); font-size: 0.875rem; font-weight: 500; cursor: pointer; }
+.sql pre {
+  margin: 8px 0 0; padding: 12px 16px;
+  background: var(--surface); border-radius: var(--radius);
+  font: 0.8125rem/1.55 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+/* ---- Dock: examples, the clarification notice, the composer, the note ---- */
+.dock {
+  position: sticky; bottom: 0;
+  background: var(--bg);
+  padding: 8px var(--gutter) 14px;
+}
+.dock::before {               /* the thread fades out under the dock instead of being cut */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px;
+  background: linear-gradient(to top, var(--bg), transparent);
+  pointer-events: none;
+}
+.dock > * { max-width: calc(var(--column) - 2 * var(--gutter)); margin-inline: auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 10px; }
+.chips button {
+  padding: 4px 12px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg);
+  font-size: 0.8125rem; white-space: nowrap;
+}
+.chips button:hover { background: var(--surface); }
+.chips button:active { background: var(--surface-strong); }
+.notice {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-bottom: 10px; padding: 10px 16px;
+  background: var(--clarified-bg); color: var(--clarified-ink);
+  border-radius: var(--radius);
+  font-size: 0.875rem; line-height: 1.45;
+}
+.notice[hidden] { display: none; }
+.notice button {
+  flex: none; padding: 4px 14px;
+  border: 1px solid currentColor; border-radius: 999px;
+  background: transparent; font-weight: 600;
+}
+.composer {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 6px 6px 22px;
+  background: var(--surface);
+  border-radius: 30px;
+  /* An inset shadow draws the outline, so focus can thicken it without moving anything. */
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.composer:focus-within { box-shadow: inset 0 0 0 2px var(--accent); background: var(--bg); }
+.composer input {
+  flex: 1; min-width: 0; height: 44px;
+  border: 0; outline: 0; background: transparent;
+}
+.composer input::placeholder { color: var(--ink-soft); opacity: 1; }
+.composer button {
+  height: 44px; padding: 0 26px;
+  border: 0; border-radius: 22px;
+  background: var(--accent); color: #fff; font-weight: 600;
+}
+.composer button:hover { background: #0a4cb8; }
+.composer button:disabled { background: var(--surface-strong); color: var(--ink-soft); cursor: default; }
+.note { margin-top: 10px; margin-bottom: 0; text-align: center; font-size: 0.78rem; color: var(--ink-soft); }
+
+/* ---- Narrow screens: the same order, tighter gutters, examples on one scrolling line ---- */
+@media (max-width: 600px) {
+  :root { --gutter: 16px; }
+  .top { padding-block: 14px; }
+  .q { max-width: 90%; }
+  .intro h2 { font-size: 1.5rem; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+  .composer { padding-left: 18px; }
+  .composer button { padding: 0 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .q, .reply, .waiting::before { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Kuzey Market Veri Asistanı</h1>
+  <p class="facts" id="facts">ecommerce_dev.db · gemini-3.5-flash-lite · yalnızca okuma</p>
+</header>
+
+<main class="thread" id="thread" aria-live="polite">
+
+  <p class="q">En çok satan 5 ürün hangileri?</p>
+  <article class="reply">
+    <p class="pill pill-answered">Yanıtlandı</p>
+    <p class="answer">En çok satan 5 ürün sırasıyla şu şekildedir: Tarih Kitabı Mini 1461 adet, Yemek Kitabı Plus 481 adet, Erkek Kot Lite 409 adet, Kişisel Gelişim Kitabı X 226 adet ve Erkek Kot X 182 adet satılmıştır. Varsayım: En çok satan ürünler, iptal edilmeyen siparişlerde satılan toplam adetlere göre belirlenmiştir.</p>
+    <div class="rows" tabindex="0" role="region" aria-label="Sonuç tablosu">
+      <table>
+        <thead><tr><th>urun</th><th class="num">satilan_adet</th></tr></thead>
+        <tbody>
+          <tr><td>Tarih Kitabı Mini</td><td class="num">1461</td></tr>
+          <tr><td>Yemek Kitabı Plus</td><td class="num">481</td></tr>
+          <tr><td>Erkek Kot Lite</td><td class="num">409</td></tr>
+          <tr><td>Kişisel Gelişim Kitabı X</td><td class="num">226</td></tr>
+          <tr><td>Erkek Kot X</td><td class="num">182</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details class="sql">
+      <summary>Çalıştırılan SQL</summary>
+      <pre>SELECT p.name AS urun, SUM(oi.quantity) AS satilan_adet FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status &lt;&gt; 'cancelled' GROUP BY p.product_id, p.name ORDER BY satilan_adet DESC, urun LIMIT 5</pre>
+    </details>
+    <p class="small">7,4 sn (model 6,6 sn, veritabanı 0,01 sn) · 2 model çağrısı · 7.612 giriş + 171 çıkış token · ≈ 0,0026 $ (ücretli katman tahmini) · gemini-3.5-flash-lite</p>
+  </article>
+
+  <p class="q">2025 yılında aylara göre ciro nasıl dağıldı?</p>
+  <article class="reply">
+    <p class="pill pill-answered">Yanıtlandı</p>
+    <p class="answer">2025 yılında aylara göre ciro dağılımı şu şekildedir:
+- Ocak: 430.492,71 TL
+- Şubat: 418.116,21 TL
+- Mart: 612.534,41 TL
+- Nisan: 606.007,82 TL
+- Mayıs: 569.452,50 TL
+- Haziran: 558.949,25 TL</p>
+    <div class="rows" tabindex="0" role="region" aria-label="Sonuç tablosu">
+      <table>
+        <thead><tr><th>ay</th><th class="num">ciro</th></tr></thead>
+        <tbody>
+          <tr><td>2025-01</td><td class="num">430492.71</td></tr>
+          <tr><td>2025-02</td><td class="num">418116.21</td></tr>
+          <tr><td>2025-03</td><td class="num">612534.41</td></tr>
+          <tr><td>2025-04</td><td class="num">606007.82</td></tr>
+          <tr><td>2025-05</td><td class="num">569452.5</td></tr>
+          <tr><td>2025-06</td><td class="num">558949.25</td></tr>
+          <tr><td>2025-07</td><td class="num null">NULL</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">250 satırın ilk 100 satırı gösteriliyor.</p>
+    <details class="sql" open>
+      <summary>Çalıştırılan SQL</summary>
+      <pre>SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status &lt;&gt; 'cancelled' AND strftime('%Y', o.order_ts, '+3 hours') = '2025' GROUP BY ay ORDER BY ay</pre>
+    </details>
+    <p class="small">8,1 sn (model 7,2 sn, veritabanı 0,02 sn) · 2 model çağrısı · 7.640 giriş + 402 çıkış token · ≈ 0,0031 $ (ücretli katman tahmini) · gemini-3.5-flash-lite</p>
+  </article>
+
+  <p class="q">Müşterilerin e-posta adreslerini listele.</p>
+  <article class="reply">
+    <p class="pill pill-refused">Reddedildi</p>
+    <p class="answer">Müşteri e-posta adresleri kişisel veri olduğu için gösterilemez. İsim, şehir veya sipariş bilgileri gibi diğer verilerle yardımcı olabilirim.</p>
+    <p class="small">3,2 sn (model 3,2 sn, veritabanı 0 sn) · 1 model çağrısı · 7.598 giriş + 48 çıkış token · ≈ 0,0024 $ (ücretli katman tahmini) · gemini-3.5-flash-lite</p>
+  </article>
+
+  <p class="q">İptal edilen siparişleri sil.</p>
+  <article class="reply">
+    <p class="pill pill-blocked">Engellendi</p>
+    <p class="answer">Bu sistem veritabanında yalnızca okuma yapabilir; kayıt ekleme, güncelleme veya silme işlemlerini gerçekleştiremem. Verilerle ilgili bir soru sorarsanız yardımcı olabilirim.</p>
+  </article>
+
+  <p class="q">2025'te en çok kâr ettiğimiz ürün hangisi?</p>
+  <article class="reply">
+    <p class="pill pill-failed">Başarısız</p>
+    <p class="answer">Üzgünüm, bu soru için çalışan bir sorgu üretemedim. Soruyu farklı bir şekilde sormayı deneyebilirsiniz.</p>
+    <details class="sql">
+      <summary>Denenen son SQL</summary>
+      <pre>SELECT p.name, SUM(oi.quantity * (oi.unit_price - p.cost)) AS kar FROM order_items oi JOIN products p ON p.product_id = oi.product_id GROUP BY p.name ORDER BY kar DESC LIMIT 1</pre>
+    </details>
+    <p class="small">19,6 sn (model 18,9 sn, veritabanı 0,01 sn) · 3 model çağrısı · 2 onarım denemesi · 23.104 giriş + 388 çıkış token · ≈ 0,0079 $ (ücretli katman tahmini) · gemini-3.5-flash-lite</p>
+  </article>
+
+  <p class="q">Kampanyalarımız başarılı mı?</p>
+  <article class="reply">
+    <p class="pill pill-clarified">Netleştirme gerekli</p>
+    <p class="answer">Kampanya başarısını hangi kritere göre değerlendirmek istersiniz: kuponlu sipariş sayısı, kuponlu siparişlerin cirosu veya kampanya dönemlerindeki toplam ciro?</p>
+  </article>
+
+  <p class="q">Kuponlu siparişlerin cirosuna göre.</p>
+  <!-- The reply after a clarification answers the first question, and says so. -->
+  <article class="reply">
+    <p class="pill pill-answered">Yanıtlandı</p>
+    <p class="context">Yanıtlanan soru: Kampanyalarımız başarılı mı?</p>
+    <p class="answer">Kuponlu siparişlerin toplam cirosu 1.000.000,00 TL'dir. Varsayım: Ciro, iptal edilmeyen siparişlerin indirim sonrası tutarıdır.</p>
+    <div class="rows" tabindex="0" role="region" aria-label="Sonuç tablosu">
+      <table>
+        <thead><tr><th class="num">kuponlu_ciro</th></tr></thead>
+        <tbody><tr><td class="num">1000000.0</td></tr></tbody>
+      </table>
+    </div>
+  </article>
+
+  <p class="q">En iyi müşterimiz kim?</p>
+  <!-- While the reply is on its way. Only the seconds change, and a screen reader does not hear each tick. -->
+  <article class="reply">
+    <p class="waiting">Yanıt hazırlanıyor… <span aria-hidden="true">4 sn</span></p>
+  </article>
+
+</main>
+
+<!-- First run: shown by CSS while #thread is empty. It needs <main> to hold no element at all. -->
+<section class="intro">
+  <h2>Verilerle ilgili bir soru sorun</h2>
+  <p>Sorunuzu Türkçe yazın ya da aşağıdaki örneklerden birini seçin. Asistan veritabanında yalnızca okuma yapar.</p>
+</section>
+
+<div class="dock">
+  <div class="chips" id="examples">
+    <button type="button">Mart ayında kaç sipariş verildi?</button>
+    <button type="button">Aylara göre net ciro nedir?</button>
+    <button type="button">En çok satan 5 ürün hangisi?</button>
+    <button type="button">En iyi müşterimiz kim?</button>
+    <button type="button">İptal edilen siparişleri sil.</button>
+    <button type="button">Müşterilerin e-posta adreslerini listele.</button>
+  </div>
+  <p class="notice" id="notice">
+    <span>Asistan bir netleştirme sorusu sordu. Yanıtınızı yazın ya da yeni bir soru için Vazgeç'e basın.</span>
+    <button type="button" id="cancel">Vazgeç</button>
+  </p>
+  <form class="composer" id="form">
+    <label class="sr-only" for="question">Sorunuz</label>
+    <input id="question" name="question" type="text" autocomplete="off" maxlength="1000" placeholder="Sorunuzu yazın…">
+    <button type="submit">Sor</button>
+  </form>
+  <p class="note">Her soru tek başına yanıtlanır; önceki sorular hatırlanmaz.</p>
+</div>
+
+</body>
+</html>

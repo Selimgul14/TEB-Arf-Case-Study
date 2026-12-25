@@ -83,7 +83,7 @@ The bonus packages give way first. If Sunday runs short, WP-12 is dropped and WP
 | 08 | `eval/runs/`, `docs/degerlendirme-raporu.md`; may edit `nl2sql/prompts.py` and `nl2sql/fewshot.py` |
 | 09 | `docs/tasarim-notu.md` |
 | 10 | `README.md`; small fixes anywhere, each listed in its hand-off notes |
-| 11 | `web.py`, `web_static/`, `tests/test_web.py`; adds a block to `nl2sql/messages.py` and a line to the root `CLAUDE.md` |
+| 11 | `web.py`, `web_static/`, `tests/test_web.py`; adds a block to `nl2sql/messages.py` and a line to the root `CLAUDE.md`; deletes `WP-11-page-reference.html` when the page is built |
 | 12 | `nl2sql/schema_select.py`, `eval/table_recall.py`, `eval/fresh_questions.json`, `tests/test_schema_select.py`, `tests/test_table_recall.py`, the `table-recall` and `*-select` directories under `eval/runs/`; small edits to `nl2sql/schema.py`, `nl2sql/config.py` and `nl2sql/pipeline.py`; one subsection of `docs/degerlendirme-raporu.md` |
 
 ## What Selim does himself

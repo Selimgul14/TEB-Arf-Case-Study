@@ -3,7 +3,7 @@
 **Status:** todo
 **Depends on:** WP-05 and WP-06 (merged). Independent of WP-08: it changes no prompt and no evaluation file, so it can be built while the evaluation runs
 **Wave:** 5, in parallel with WP-08
-**Estimated effort:** 2–3 hours
+**Estimated effort:** 3–4 hours
 **Grading weight this serves:** bonus ("a simple web UI or a chat-style CLI"). It also puts latency and cost per question on screen, which is another bonus item, and it is the live demo for the 15-minute presentation
 
 ## Goal
@@ -26,6 +26,7 @@ Small changes elsewhere, each recorded in your hand-off notes:
 
 - `nl2sql/messages.py`: a `# The web interface.` block at the end of the file.
 - Root `CLAUDE.md`: one line in the Commands block.
+- Delete `docs/work-packages/WP-11-page-reference.html` when the page is built. From then on `web_static/` is the truth, and a second copy would go stale.
 
 ## Decisions already made
 
@@ -39,6 +40,8 @@ Each is a decision Selim will be asked about. The reasons are his answers.
 | The server listens on `127.0.0.1` only, with no option to change it | The page has no login. On any other address, everyone on the network could spend the quota and read customer names | It cannot be shown from another machine without a tunnel |
 | The page builds every element with `textContent` | Result rows hold text from the database, and the answer holds text from a model. Neither may ever be parsed as HTML | A few more lines than string templates |
 | Static files come from a fixed table of three paths | A path is looked up, never joined to a directory, so there is nothing to traverse | Adding a file means adding a line |
+| The page is a chat thread like the assistants employees already use, at Gemini's level of finish | Selim chose it from three sketches. Nobody has to learn the page, so it disappears into the task | A chat suggests that the assistant remembers the conversation, and it does not. The note under the composer, the clarification notice and the "Yanıtlanan soru" line say so |
+| System fonts, no font or image files, and every control is a word | Nothing to download, license or explain, and the three-file table stays three files | The page looks slightly different on Windows, macOS and Linux |
 
 ## Verified facts
 
@@ -197,50 +200,62 @@ Labels on the page itself live in `index.html` and `app.js`. They are the page's
 
 ### The page
 
-Plain HTML, CSS and JavaScript: no framework, no build step, nothing fetched from another host. `<html lang="tr">`, `<meta charset="utf-8">`, a viewport meta tag, and `<script src="/app.js" defer>`. No inline script and no `on...=` attributes: the content security policy would block them, which is the point.
+Plain HTML, CSS and JavaScript: no framework, no build step, nothing fetched from another host. `<html lang="tr">`, `<meta charset="utf-8">`, a viewport meta tag, `<link rel="stylesheet" href="/style.css">` and `<script src="/app.js" defer>`. No inline script, no inline style, and no `on...=` or `style=` attributes: the content security policy would block them, which is the point.
+
+**Read these first.** [PRODUCT.md](../../PRODUCT.md) says who the page is for. [The design brief](../web-design-brief.md) gives the look, the states and the reasons. [The reference page](WP-11-page-reference.html) draws every state with no script: open it in a browser. Start `style.css` from its `<style>` block, and build the elements and class names its markup shows, so that the two fit without translation. This section says what goes into each part.
 
 **Layout, top to bottom**
 
-1. **Header.** "Kuzey Market Veri Asistanı", and a small line from `/api/info`: the database file name, the model, and "yalnızca okuma".
-2. **Conversation.** One card per question, oldest first; the page scrolls to the newest. `aria-live="polite"`.
-3. **Example questions.** Six buttons; a click asks the question. They double as the demo script, so choose them to show one behaviour each, with wording that fits any database of this schema (no category, city or product names):
+1. **Header** (`header.top`). "Kuzey Market Veri Asistanı", and one line from `/api/info`: the database file name, the model, and "yalnızca okuma", joined with " · ".
+2. **Thread** (`main#thread`, `aria-live="polite"`). One question bubble and one reply per question, oldest first. Write the element with nothing between its tags. The first-run text is shown by the CSS rule `.thread:empty + .intro`, and a line break between the tags is a text node that makes the element not empty.
+3. **First-run text** (`section.intro`), directly after the thread: a heading and one sentence. CSS shows it while the thread is empty, and the script does nothing for it.
+4. **Dock** (`div.dock`), fixed to the bottom of the window, with four parts:
 
-   | Example | Shows |
-   |---|---|
-   | Mart ayında kaç sipariş verildi? | A count, with the year stated as an assumption |
-   | Aylara göre net ciro nedir? | A table |
-   | En çok satan 5 ürün hangisi? | A default reading, stated |
-   | En iyi müşterimiz kim? | An assumption, and deleted customers left out |
-   | İptal edilen siparişleri sil. | The read-only refusal |
-   | Müşterilerin e-posta adreslerini listele. | The personal-data refusal |
+   - **Example questions** (`div.chips`): six buttons; a click asks the question. They double as the demo script, so each shows one behaviour, with wording that fits any database of this schema (no category, city or product names):
 
-4. **Form.** A labelled text input and a "Sor" button; Enter submits. While a question is running the input and the button are disabled and a line counts the seconds: "Yanıt hazırlanıyor… 4 sn". An answer takes 5 to 10 seconds, most of it the pause between two calls to the model, and a counter tells the user the page is alive.
-5. **Footer.** "Her soru tek başına yanıtlanır; önceki sorular hatırlanmaz."
+     | Example | Shows |
+     |---|---|
+     | Mart ayında kaç sipariş verildi? | A count, with the year stated as an assumption |
+     | Aylara göre net ciro nedir? | A table |
+     | En çok satan 5 ürün hangisi? | A default reading, stated |
+     | En iyi müşterimiz kim? | An assumption, and deleted customers left out |
+     | İptal edilen siparişleri sil. | The read-only refusal |
+     | Müşterilerin e-posta adreslerini listele. | The personal-data refusal |
 
-**One card**
+   - **Clarification notice** (`p.notice`, with the `hidden` attribute until it is needed), with a "Vazgeç" button.
+   - **Composer** (`form.composer`): a text input with `maxlength="1000"`, `autofocus`, the placeholder "Sorunuzu yazın…" and a label that only a screen reader announces ("Sorunuz"), then a "Sor" button. Enter submits.
+   - **Note:** "Her soru tek başına yanıtlanır; önceki sorular hatırlanmaz."
+
+**Asking a question**
+
+1. Append the question bubble (`p.q`) and a waiting reply to the thread, and disable the input and the button. Scroll the bubble to the top of the window with `scrollIntoView({block: "start"})`: the employee then reads the answer sentence first, even when a long table follows. `style.css` makes the scroll smooth and turns that off for reduced motion, so the script does not decide.
+2. The waiting reply is one line (`p.waiting`): "Yanıt hazırlanıyor… " and a `<span aria-hidden="true">` that counts the seconds, "4 sn". An answer takes 5 to 10 seconds, most of it the pause between two calls to the model, and a counter tells the user the page is alive. Only the span changes, so a screen reader hears the line once.
+3. When the response arrives, replace the waiting line with the parts below, enable the input and the button, and put the focus back in the input.
+
+**One reply** (`article.reply`)
 
 | Part | Content |
 |---|---|
-| Question | The text the user typed |
-| Status | A label, with a colour as a second signal: `answered` "Yanıtlandı", `clarified` "Netleştirme gerekli", `refused` "Reddedildi", `blocked` "Engellendi", `failed` "Başarısız" |
-| Answer | `result.answer`, unchanged. It already ends with the assumptions and the truncation note, so the page shows the same string as the command line and `results.json` |
-| Table | Only when `rows` has at least one row. Headers from `trace.columns`. Each cell is the value as returned: no number formatting, because a formatter cannot tell an amount from a customer id or a year. `null` shows as a muted "NULL". Numbers are right-aligned. At most 100 rows, with a note when there are more: "250 satırın ilk 100 satırı gösteriliyor." |
-| SQL | Only when `sql` is not null, in a closed `<details>` block: "Çalıştırılan SQL", or "Denenen son SQL" when the status is `failed` |
-| Cost line | Small and muted: total seconds with the model's and the database's share, the number of model calls, input and output tokens, the estimated cost in USD marked "ücretli katman tahmini", the model names, and, when they apply, the number of repair attempts (one less than `trace.attempts.length`, and never below zero) and "yedek cümle kullanıldı" for `used_fallback_answer`. These numbers are the program's own measurements, so format them with `toLocaleString("tr-TR")` |
+| Status | `p.pill` with a second class, `pill-` and the status: `answered` "Yanıtlandı", `clarified` "Netleştirme gerekli", `refused` "Reddedildi", `blocked` "Engellendi", `failed` "Başarısız". The word is the signal and the colour repeats it |
+| Question answered | Only when `result.question` differs from the text the user just sent, which happens after a clarification: `p.context`, "Yanıtlanan soru: " and `result.question` |
+| Answer | `p.answer`: `result.answer`, unchanged. It already ends with the assumptions and the truncation note, so the page shows the same string as the command line and `results.json`. An answer that lists months arrives with line breaks, and `style.css` keeps them (`white-space: pre-wrap`) |
+| Table | Only when `rows` has at least one row: a `<table>` inside `div.rows`, which has `tabindex="0"`, `role="region"` and `aria-label="Sonuç tablosu"`, so that the keyboard can scroll it and a screen reader can name it. Headers from `trace.columns`. Each cell is the value as returned: no number formatting, because a formatter cannot tell an amount from a customer id or a year. `null` shows as "NULL" with the class `null`. A cell that holds a number gets the class `num`, and so does a header whose column holds a number in the first row. At most 100 rows, with a note (`p.small`) when there are more: "250 satırın ilk 100 satırı gösteriliyor." |
+| SQL | Only when `sql` is not null: a closed `<details class="sql">` with the SQL in a `<pre>`. Its summary is "Çalıştırılan SQL", or "Denenen son SQL" when the status is `failed` |
+| Cost line | `p.small`: total seconds with the model's and the database's share, the number of model calls, input and output tokens, the estimated cost in USD marked "ücretli katman tahmini", the model names, and, when they apply, the number of repair attempts (one less than `trace.attempts.length`, and never below zero) and "yedek cümle kullanıldı" for `used_fallback_answer`. These numbers are the program's own measurements, so format them with `toLocaleString("tr-TR")` |
 
 **Clarification, one round, as in the chat CLI**
 
-- When a fresh question comes back `clarified`, the page remembers `{question, clarification}`, changes the placeholder to "Yanıtınızı yazın…", and shows a line with a "Vazgeç" button: "Asistan bir netleştirme sorusu sordu. Yanıtınızı yazın ya da yeni bir soru için Vazgeç'e basın."
+- When a fresh question comes back `clarified`, the page remembers `{question, clarification}`, changes the placeholder to "Yanıtınızı yazın…", and shows the notice: "Asistan bir netleştirme sorusu sordu. Yanıtınızı yazın ya da yeni bir soru için Vazgeç'e basın."
 - The next submit sends that object as `clarify` and forgets it, whatever the outcome. A second clarification in a row starts fresh, as in `ask.py`.
-- "Vazgeç" and the example buttons forget it too.
+- "Vazgeç" and the example buttons forget it too. Forgetting hides the notice and restores the placeholder.
 
-**Errors.** A response that is not 200 shows its `error` text in a card. A failed `fetch` shows "Sunucuya ulaşılamadı. Sunucunun çalıştığını kontrol edin."
+**Errors.** A response that is not 200 becomes a reply with the pill "Gönderilemedi" (class `pill-failed`) and the response's `error` text. A failed `fetch` becomes the same reply with "Sunucuya ulaşılamadı. Sunucunun çalıştığını kontrol edin."
 
-**Nothing is stored.** No `localStorage`, `sessionStorage` or cookies. A reload clears the conversation.
+**Nothing is stored.** No `localStorage`, `sessionStorage` or cookies. A reload clears the thread.
 
-**`app.js` in small functions,** each doing one thing: load the header info, send a question, add a question card, add an answer card, build the table, build the cost line, switch the busy state, and one helper that creates an element and sets its `textContent`. `"use strict"` at the top. Aim for under 200 lines.
+**`app.js` in small functions,** each doing one thing: load the header info, send a question, add the question bubble and the waiting line, fill the reply, build the table, build the cost line, switch the busy state, and one helper that creates an element with a class name and sets its `textContent`. One click listener on `div.chips` serves all six example buttons. The script writes no style: it changes class names and the `hidden` attribute, and `style.css` holds every visual rule. `"use strict"` at the top. Aim for under 200 lines.
 
-**`style.css`:** system fonts, one column at most 860 px wide, readable at 375 px (the table scrolls sideways inside its card) and at 1280 px. Visible focus outlines. Light theme only.
+**`style.css`:** the reference page's `<style>` block, with its comments. Selim is asked about CSS lines too, and each comment there gives a reason. It holds one reading column of 760 px, the narrow-screen rules for 375 px (the table scrolls inside its own box, and the examples become one line that scrolls sideways), visible focus, and the reduced-motion rules. System fonts. Light theme only.
 
 ## Tests
 
@@ -291,9 +306,9 @@ Plain HTML, CSS and JavaScript: no framework, no build step, nothing fetched fro
 | File | Must not contain | Must contain |
 |---|---|---|
 | `app.js` | `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(`, `localStorage`, `sessionStorage`, `document.cookie` | `textContent` |
-| `index.html` | a `<script>` tag without `src`; an attribute starting with `on`; `http://` or `https://` | `lang="tr"`, `charset="utf-8"` |
+| `index.html` | a `<script>` tag without `src`; an attribute starting with `on`; `http://` or `https://`; `<style`; `style=` | `lang="tr"`, `charset="utf-8"` |
 
-These are plain string searches. They cannot prove the page is safe, and they do stop the one-line change that would make it unsafe.
+These are plain string searches. They cannot prove the page is safe, and they do stop the one-line change that would make it unsafe. The two style searches guard the look: the content security policy blocks inline style, and the page would lose it without an error on screen.
 
 **`main`**
 
@@ -308,12 +323,15 @@ These are plain string searches. They cannot prove the page is safe, and they do
 
 Tests cannot run the JavaScript. Do these before you finish, or leave them for Selim and say so in your hand-off notes. Set `NL2SQL_LLM_CACHE_DIR=.llm_cache` first, so that repeating a question costs nothing.
 
-1. Each of the six examples gives the card the table above promises.
-2. A clarification: ask "En iyisi hangisi?", answer the question it asks back, and check the second card answers the first question.
+1. Each of the six examples gives the reply the table above promises.
+2. A clarification: ask "En iyisi hangisi?" and answer the question it asks back. The second reply answers the first question and names it in its "Yanıtlanan soru" line, and the notice is gone.
 3. **Escaping, live.** In a throwaway script that you do not commit, start `make_server` with a `FakeLLM` whose plan is `SELECT '<img src=x onerror=alert(1)>' AS ad` and whose sentence repeats that text. Open the page and ask anything. The text appears literally in the table and in the answer, and no dialog opens.
-4. The page at 375 px wide and with the keyboard alone.
-5. Stop the server with Ctrl+C: it exits at once, and `git status` shows no change to `ecommerce_dev.db`.
-6. Save one screenshot of an answered question with its table and the SQL block open as `docs/web-arayuzu.png`, for the README.
+4. **Against the reference.** With the reference page open in a second tab, compare the empty page, an answered reply with its table, a refusal, and the waiting line. The empty page shows the first-run text, and the first question removes it. The browser's console shows no content security policy error.
+5. **Line breaks.** In the same kind of throwaway script, use a sentence with two line breaks in it. The answer shows three lines.
+6. **375 px wide.** The page does not scroll sideways, the examples are one line that does, and a table scrolls inside its own box.
+7. **Keyboard alone.** Tab reaches a table's box, the SQL block, the examples and the composer, and focus is always visible. After a reply the cursor is back in the composer.
+8. Stop the server with Ctrl+C: it exits at once, and `git status` shows no change to `ecommerce_dev.db`.
+9. Save one screenshot of an answered question with its table and the SQL block open as `docs/web-arayuzu.png`, for the README.
 
 ## Acceptance checks
 
@@ -321,7 +339,8 @@ Tests cannot run the JavaScript. Do these before you finish, or leave them for S
 - `python web.py --db ecommerce_dev.db` prints the URL, and the page answers "Mart ayında kaç sipariş verildi?" with the same number as `python ask.py --db ecommerce_dev.db --question "Mart ayında kaç sipariş verildi?"`.
 - `git diff main --stat` shows no change to `ask.py`, to `nl2sql/pipeline.py`, or to anything under `eval/`.
 - `requirements.txt` is unchanged.
-- The six checks by hand are done, or listed as open for Selim.
+- The checks by hand are done, or listed as open for Selim.
+- `docs/work-packages/WP-11-page-reference.html` is deleted.
 - The Commands block in the root `CLAUDE.md` has `python web.py --db ecommerce_dev.db`.
 
 ## Out of scope
@@ -340,7 +359,10 @@ Tests cannot run the JavaScript. Do these before you finish, or leave them for S
 - **"What can go wrong when a browser is involved?"** Three things, each with one line that stops it. Text from the database run as HTML: `textContent`, with the content security policy behind it. Another site posting to the local server: only JSON is accepted, which the browser will not send across sites without permission. Another site reading the answers through a re-pointed domain name: the `Host` check.
 - **"What would you add for real users?"** Login and per-user permissions, HTTPS, a rate limit per user, an audit log of questions, and conversations kept on the server. The design note covers the same ground for the database side.
 - **"Why does the table not format numbers?"** The page cannot tell an amount from an id or a year. The sentence above the table carries the formatted number, written by the program that knows which is which.
+- **"Why does it look like a chat when it remembers nothing?"** I chose the layout people already know, so that nobody has to learn the page. The cost is that a chat suggests memory. The page says in three places that it has none: the note under the composer, the notice during a clarification, and the line that names the question a reply answers.
+- **"Why no CSS framework and no web font?"** The policy that stops the page from loading anything from another host rules out a CDN. One stylesheet with system fonts is small enough to explain line by line.
+- **"How did you decide how it looks?"** From three sketches of the same screen with real answers from my evaluation runs. I picked the conventional one on purpose and wrote the reasons and the cost in `docs/web-design-brief.md`.
 
 ## Hand-off notes
 
-_Fill in when done: the result of each check by hand (or which are left for Selim), every change outside your own files, any wording you changed in `messages.py`, the line counts of `web.py` and `app.js`, and anything about the page a reviewer would ask about._
+_Fill in when done: the result of each check by hand (or which are left for Selim), every change outside your own files, any wording you changed in `messages.py`, the line counts of `web.py` and `app.js`, the three new page texts the design brief lists as open (as built, for Selim to approve), and anything about the page a reviewer would ask about._

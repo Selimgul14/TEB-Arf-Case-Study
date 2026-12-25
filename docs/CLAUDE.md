@@ -2,7 +2,7 @@
 
 | Files | Reader | Language |
 |---|---|---|
-| `brief.md`, `architecture.md`, `data-notes.md`, `work-packages/` | Agents building the system, and Selim preparing for the interview | English |
+| `brief.md`, `architecture.md`, `data-notes.md`, `web-design-brief.md`, `work-packages/` | Agents building the system, and Selim preparing for the interview | English |
 | `degerlendirme-raporu.md`, `tasarim-notu.md`, and `../README.md` | The company's graders | Turkish |
 
 ## Grader-facing documents

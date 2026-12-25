@@ -8,6 +8,7 @@ A take-home case study for an AI Engineer position, due **Monday 28 December 202
 - [docs/work-packages/README.md](docs/work-packages/README.md): the build plan. You implement exactly one work package; this tells you which files are yours and what must exist first.
 - [docs/architecture.md](docs/architecture.md): pipeline, module boundaries, and each design decision with its reason. Read before touching `nl2sql/`, `ask.py`, `web.py` or `eval/`.
 - [docs/data-notes.md](docs/data-notes.md): data traps and the canonical SQL for each business rule. Read before writing SQL, prompt text, a few-shot example or an eval question.
+- [PRODUCT.md](PRODUCT.md) and [docs/web-design-brief.md](docs/web-design-brief.md): who the web page is for, how it looks, and why. Read before touching `web_static/`.
 
 ## Three tests for every change
 
