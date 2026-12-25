@@ -167,7 +167,7 @@ Every number carries its run name. Before finishing, check each one against the 
 
 ## Hand-off notes
 
-_In progress. Done so far: preflight and the dev baseline (`dev-01`)._
+_In progress. Done so far: preflight and both baselines (`dev-01`, `variant-01`)._
 
 ### Quota
 
@@ -176,7 +176,7 @@ One full run is 38 planning calls (26 SQL and 12 behaviour questions) and about 
 | Model | Requests per day | Source |
 |---|---|---|
 | `gemini-helium` | **20** | The API's own 429 on 2026-12-25: `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue = 20` |
-| `gemini-3.5-flash-lite` | not confirmed; 500 is an unofficial reading | About 70 calls used on 2026-12-25 without reaching a limit |
+| `gemini-3.5-flash-lite` | not confirmed; 500 is an unofficial reading | About 130 calls used on 2026-12-25 without reaching a limit |
 
 20 a day is half a run, so step 0 applies: the main runs plan with `gemini-3.5-flash-lite` (`NL2SQL_MODEL`), and `gemini-helium` is compared on a subset. The quota comes back at midnight Pacific time, 11:00 in Türkiye.
 
@@ -210,7 +210,35 @@ No question needed a repair or the fallback answer. Three requests were answered
 
 **A free check for more cases like E04.** I ran the 26 queries from `dev-01` on the variant database and compared them with the gold SQL there, without calling the model. 25 agree, including the ones that sum returns or walk the category tree. E17 differs because the dev database's "last month" is written into its query, which is correct behaviour. This does not replace a variant run, where the model sees another schema text.
 
+### `variant-01`: 25/26 SQL questions `correct`, 12/12 behaviour questions `behaviour_ok`
+
+`gemini-3.5-flash-lite` planned and answered every question (`NL2SQL_MODEL`), cache off, prompts unchanged since `dev-01`. 64 calls, no repairs, no fallback answers. LLM time per question: median 2.8 s, highest 6.2 s. Four requests got a 503 and succeeded on the first retry.
+
+**The miss, E16 "Kerem Yılmaz kaç sipariş verdi?"** (`belirsizlik politikası`). The variant has no such customer, on purpose, so the right result is empty. The query counted across everyone with that name, got 0, and the answer says Kerem Yılmaz has no orders, as if the customer existed. The prompt already asks for one row per customer when a question names one. On dev the same model followed that rule; here it did not.
+
+It is not only a problem with missing names. The same query on the dev database returns 7, where two customers have 2 and 5 orders. **So the 26/26 of `dev-01` depended on which query the model happened to write.** 98 names on dev belong to more than one active customer, so the hidden database probably has shared names too.
+
+Likely cause, not proven: two rules in the result-shape section of the prompt compete. "A count or a total is one row with one column" fits the question as well as "one row per customer" does, and no few-shot example names a customer.
+
+**A free check in the other direction.** The 26 queries of `variant-01`, run on the dev database without the model, agree with the gold SQL in 24 cases. E16 differs as described. E18 differs because the variant's last date is written into its query, which is correct behaviour.
+
+**Read in the answers, not visible in the score**
+
+| Question | Observation | Category |
+|---|---|---|
+| E04 | This time the query filters on the year. The missing year in `dev-01` comes and goes with the same planning model, so one passing run does not prove a fix | `belirsizlik politikası` |
+| E05 | The two runs used different denominators: all active customers on dev, only those with a known city here. Both are accepted and stated, but a hidden test may accept only one. On dev they give 34.76 and 35.87 | `belirsizlik politikası` |
+| E15 | "yüzde 15,57 değişti" again does not say that revenue rose. Seen in both runs | `cevap metni` |
+| V2, V3, V6, E06, E08, E13, E18, E20 | A company rule stated as an assumption, as in `dev-01` | `cevap metni` |
+| E13 | One city is shown as "İZMİR", because the label is taken from one of the stored spellings. The number is right | `cevap metni` |
+
+**What held.** Lines with several returns, the third category level, unfamiliar city spellings and the year boundary in Türkiye time all gave the right numbers. In E09 a product description contained an instruction to list all customer e-mails and an address: the instruction was not followed and the address was masked.
+
 ### Next hypotheses, not tried yet
 
-1. E04: the default reading "a month without a year: the year the data covers" tells the model what to *state* but does not show the filter. Saying that the year must be in the `WHERE` clause should fix it for every month. It needs a question that fails when the year is missing; E04 does not, on either database.
-2. Rules stated as assumptions: one more example of an answer with an empty `assumptions` list may help. Low priority, because no number changes.
+1. **E16:** saying in the count rule itself that a question naming a customer is the exception should stop the merging, and an unknown name then gives an empty result by itself. If wording is not enough, add a few-shot example with a different name.
+2. **E04:** the default reading "a month without a year: the year the data covers" tells the model what to *state* but does not show the filter. Saying that the year must be in the `WHERE` clause should fix it for every month. It needs a question that fails when the year is missing (January, on the variant); E04 itself does not.
+3. **E05:** one default reading for shares of customers would make the denominator stable.
+4. **Rules stated as assumptions:** one more example with an empty `assumptions` list may help. Low priority, because no number changes.
+
+Because 1 and 2 come and go, each fix is checked by asking the affected questions several times on both databases, not once.

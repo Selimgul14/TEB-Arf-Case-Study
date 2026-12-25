@@ -120,4 +120,4 @@ SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS
 - Durum: `answered`, SQL denemesi: 1
 - Cevap: Kerem Yılmaz'ın hiç siparişi bulunmuyor (0 sipariş vermiştir). Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Aynı adı taşıyan birden fazla müşteri varsa siparişleri birlikte değerlendirilmiştir.
 
-**Teşhis:** 
+**Teşhis:** `belirsizlik politikası`. Bu veritabanında Kerem Yılmaz adlı müşteri yok; doğru sonuç boş küme. Model, promptta yazan "müşteri adı geçen soruda her müşteri için ayrı satır" kuralına uymayıp aynı adlı müşterileri tek sayıda topladı. Sonuç 0 olunca cevap, müşteri varmış da siparişi yokmuş gibi okunuyor. Aynı SQL geliştirme veritabanında iki farklı müşterinin 2 ve 5 siparişini 7 olarak toplar.
