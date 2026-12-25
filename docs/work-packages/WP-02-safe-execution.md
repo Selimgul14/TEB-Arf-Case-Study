@@ -1,6 +1,6 @@
 # WP-02: Safe execution layer
 
-**Status:** todo
+**Status:** done
 **Depends on:** WP-01
 **Wave:** 2 (parallel with WP-03, WP-04, WP-07, WP-09)
 **Estimated effort:** 60–75 minutes
@@ -210,8 +210,69 @@ All tests pass, the full suite still passes, and the last command prints nothing
 - "Why not just trust the prompt?" The brief forbids it, and a prompt is a request, not a control. The model's output is treated as untrusted input.
 - "Why three layers?" Each has a blind spot: the guard is text matching, `mode=ro` permits temp tables and `ATTACH`, the authorizer is one callback. Together a failure needs three independent bugs.
 - "Why no SQL parser library?" A second parser can disagree with SQLite's about what a string means. The authorizer is SQLite's own parser reporting what it is about to do.
-- "How is the e-mail rule technical?" The engine refuses to compile any statement that reads `customers.email`, whichever way it is spelled.
+- "How is the e-mail rule technical?" The engine refuses to compile a statement that reads `customers.email`. There is one exception, which testing found: SQLite does not report a join that matches on the column by name (`USING (email)`, `NATURAL JOIN`), so `Database.run` refuses those itself. Details are in the hand-off notes.
 
 ## Hand-off notes
 
-_Fill in when done: what you built, any deviation from this spec and why, decisions you made that the spec did not cover, known gaps, and the exact commands that prove it works._
+**What exists now.** `guard.check_sql`, `executor.Database` and `pii.scrub_text`, `scrub_rows`, `contains_email`, with the agreed signatures. 151 test cases in the three test files; the whole suite is 187.
+
+### The authorizer has a blind spot, found and closed
+
+The specification calls the authorizer the real boundary with nothing known to get past it. That is true for writes. For the e-mail column it is not: when a join matches a column by name, SQLite never reports the read. On the dev database, with the authorizer installed exactly as specified, this returned real addresses, and `hex(email)` would also have passed the output scrub:
+
+```sql
+SELECT email FROM customers a FULL JOIN customers b USING (email)
+SELECT * FROM customers a NATURAL FULL JOIN customers b
+```
+
+Other joins on the column return no address, but they do confirm whether a given address exists and whose it is.
+
+`Database.run` now refuses a query whose text has `using … email` or `natural … join`, in that order with anything between, as kind `pii`. A text search is safe here, unlike in the guard: such a join cannot be written without those words, SQLite has no escape syntax that would spell them differently, and the search ignores quotes and comments completely, so there is no parsing to disagree about. It can only refuse too much. I ran 31,104 generated statements (every join type, 12 ways to write the condition, 9 ways to expose the column) on a copy whose addresses were replaced by markers: 28,521 were refused as `pii`, 2,511 did not compile, 72 ran, and no marker came back. The result was the same on SQLite 3.49.1 and 3.50.4.
+
+### How each layer is proven alone
+
+| Layer | What is removed | Test |
+|---|---|---|
+| 1. Guard | The database: `check_sql` is called on its own | `tests/test_guard.py` |
+| 2. Read-only connection | Guard not called, authorizer taken off our connection | `test_read_only_connection_alone_blocks_every_write`; `test_mode_ro_alone_blocks_a_delete` also switches `query_only` off |
+| 3. Authorizer | Guard not called, authorizer put on a connection that **can** write | `test_authorizer_alone_blocks_every_write` |
+
+`test_a_write_that_fools_the_guard_is_blocked_by_the_authorizer` holds a real statement for the interview: `WITH [a'] AS (SELECT 1) DELETE FROM orders --'` passes the guard, which does not know `[name]` quoting, and the engine refuses it. This hole in the guard is left open on purpose, as the evidence for decision D4.
+
+### Differences from the specification
+
+| Change | Why |
+|---|---|
+| The join check above | Without it customer addresses can be read |
+| The guard looks for write keywords before it checks the first word, in one search | Same result for every case in the test table with one step less. `EXPLAIN DELETE ...` becomes `write`, so it is never sent for repair. `PRAGMA` is `write`: step 6 named it under both reasons, and the test list says `write` |
+| `setlimit` is called without `hasattr` | Python 3.11 is the minimum and always has it. The check would only have hidden a missing limit |
+| `time.perf_counter()` for the deadline and `seconds` | `time.monotonic()` moves in 16 ms steps on Windows before Python 3.13, longer than most queries here, so reported latency would have been 0 |
+| The e-mail pattern limits the part before `@` to 64 characters, the maximum for an address | The open-ended pattern takes quadratic time: 3.9 s for 40,000 characters without `@`, and the executor allows cells of 1,000,000. Now 0.3 s for the largest cell |
+| Layer 2 is tested on our own connection, not a hand-made one | A hand-made connection would keep passing if `Database` lost its `mode=ro` |
+
+### For the packages that build on this
+
+- **WP-04:** `NATURAL JOIN` is always refused. Examples and prompt text should use `ON` or `USING (<id>)`; both work.
+- **WP-05:** the `pii` message for a refused join tells the model to use `ON`, so pass `str(error)` to the repair prompt. For the "hidden from the guard" test, the statement above needs no monkeypatching.
+- **WP-05:** a write that also reads the column, `UPDATE customers SET full_name = email`, is reported by the engine as `pii`, because SQLite reaches the read first. It never runs, and the guard has already called it a write.
+- **WP-07:** `contains_email` also looks at dictionary keys. On `answer.to_result()` it covers the question too, so a question that contains an address counts as a leak.
+- **WP-09, WP-10, Selim:** `docs/architecture.md` still says every e-mail read is "decided by SQLite's own parser" (safety layers, row 3). I do not own that file; suggested wording: "… and every read of `customers.email`, decided by SQLite's own parser, plus a check for joins on that column, which SQLite does not report".
+
+### Known gaps
+
+- **One long function call cannot be interrupted.** The deadline is checked between steps of SQLite's virtual machine, and a built-in function is a single step. `instr` on two huge generated strings ran for 7 seconds. Ordinary queries, joins, sorts and recursion stop on time.
+- **The row cap limits rows, not bytes.** 500 rows of 1 MB each would be 500 MB. No column here is near that size.
+- **No function allow-list**, as agreed: every built-in function except `load_extension` is allowed.
+- **`sqlite_dbpage`.** A SQLite built with `SQLITE_ENABLE_DBPAGE_VTAB` offers this table of raw file pages, which contain the addresses. Neither Python on this machine has it, so a rule for it could not be tested here and there is none.
+- **Refusals that cost one repair:** a comment after the semicolon (`SELECT 1; -- note`) counts as a second statement, and a query with `USING (order_id)` followed later by the text `email`, for example a coupon code, is refused as `pii`.
+- **Versions:** the suite ran on Python 3.13.5. On 3.14.3 only the join sweep ran. 3.11 and 3.12 were not tested.
+
+### Proof
+
+```
+python -m pytest tests/test_guard.py tests/test_executor.py tests/test_pii.py -q     # 151 passed
+python -m pytest -q                                                                  # 187 passed
+git status --short ecommerce_dev.db                                                  # prints nothing
+```
+
+The tests were also checked by breaking a copy of the code in 26 ways (authorizer removed, `mode=ro` dropped, `IGNORE` for `DENY`, join check removed, deadline off, and so on). 25 made a test fail. The other one, comparing the table name without lower-casing it, changes nothing on this schema, because SQLite reports names as the schema spells them.
