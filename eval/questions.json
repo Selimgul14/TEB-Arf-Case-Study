@@ -484,7 +484,7 @@
     ],
     "ordered": false,
     "requires_assumption": true,
-    "fewshot_pattern": false,
+    "fewshot_pattern": true,
     "note": "Two customers share this name on dev, so there is one row for each. One total for both would merge two people and is not accepted. The variant has nobody with this name, which tests the empty result. Recomputed in plain Python over the raw rows on the dev and variant databases."
   },
   {

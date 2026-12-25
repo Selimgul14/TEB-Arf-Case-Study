@@ -209,6 +209,23 @@ EXAMPLES: list[Example] = [
             "Hesabını silmiş müşteriler listeye alınmamıştır.",
         ),
     ),
+    # A total about a named customer, still one row per customer. LEFT JOIN keeps a customer who
+    # never ordered at 0, so that only an unknown name gives an empty result.
+    Example(
+        question="Müşterimiz Defne Aksoy'un toplam harcaması ne kadar?",
+        sql=_one_line("""
+            SELECT c.customer_id, c.full_name,
+              ROUND(COALESCE(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 0), 2)
+                AS harcama
+            FROM customers c
+            LEFT JOIN orders o ON o.customer_id = c.customer_id AND o.status <> 'cancelled'
+            LEFT JOIN order_items oi ON oi.order_id = o.order_id
+            WHERE c.full_name = 'Defne Aksoy'
+            GROUP BY c.customer_id, c.full_name
+            ORDER BY c.customer_id
+        """),
+        assumptions=("Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir.",),
+    ),
     # A share of revenue. Inactive products keep their place in revenue.
     Example(
         question="Artık satılmayan ürünlerin toplam cirodaki payı yüzde kaç?",

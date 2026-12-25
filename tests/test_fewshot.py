@@ -30,6 +30,7 @@ EXPECTED_ROWS = [
     [("Pazartesi", 359), ("Salı", 381), ("Çarşamba", 396), ("Perşembe", 382), ("Cuma", 387),
      ("Cumartesi", 463), ("Pazar", 482)],
     [(421, "Esra Koç", 56986.53), (425, "Elif Erdoğan", 55796.01), (91, "Fatma Koç", 50087.81)],
+    [],             # an invented name; the test below gives it to real customers
     [(7.4,)],
     [("Dizüstü Bilgisayar X",), ("Oyuncu Laptopu Max",)],
 ]
@@ -72,6 +73,34 @@ def test_results_do_not_change_when_every_return_is_split_in_two(db_copy):
         connection.commit()
     for example, expected in zip(EXAMPLES, EXPECTED_ROWS, strict=True):
         assert run_read_only(db_copy, example.sql) == expected, example.question
+
+
+def test_customers_who_share_a_name_are_not_added_together(db_copy):
+    example = next(e for e in EXAMPLES if "Defne Aksoy" in e.question)
+    with closing(sqlite3.connect(db_copy)) as connection:
+        def ids(condition: str, limit: int) -> list[int]:
+            rows = connection.execute(
+                f"SELECT customer_id FROM customers c WHERE {condition} EXISTS"
+                f" (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id) LIMIT {limit}"
+            )
+            return [row[0] for row in rows]
+
+        namesakes = sorted(ids("", 2) + ids("NOT", 1))      # two with orders, one without
+        connection.executemany(
+            "UPDATE customers SET full_name = 'Defne Aksoy' WHERE customer_id = ?",
+            [(customer_id,) for customer_id in namesakes],
+        )
+        connection.commit()
+        spent = dict.fromkeys(namesakes, 0.0)
+        for customer_id, quantity, price, discount in connection.execute(
+            "SELECT customer_id, quantity, unit_price, discount_amount FROM orders"
+            " JOIN order_items USING (order_id) WHERE status <> 'cancelled'"
+        ):
+            if customer_id in spent:
+                spent[customer_id] += quantity * price - discount
+    expected = [(customer_id, "Defne Aksoy", round(spent[customer_id], 2)) for customer_id in namesakes]
+    assert run_read_only(db_copy, example.sql) == expected
+    assert 0.0 in spent.values()                            # the customer without orders is there
 
 
 @every_example
