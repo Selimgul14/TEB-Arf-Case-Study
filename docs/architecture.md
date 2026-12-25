@@ -70,7 +70,7 @@ Verified on the dev database; the evidence table is in [WP-02](work-packages/WP-
 | 0 | Prompt instruction | Most requests before any SQL exists. Counts for nothing on its own |
 | 1 | Static guard | Non-`SELECT` text, with a precise reason for the user |
 | 2 | `mode=ro` connection and `PRAGMA query_only` | Writes to the database file, at the OS level |
-| 3 | SQLite authorizer allow-list | Every non-read action and every read of `customers.email`, decided by SQLite's own parser |
+| 3 | SQLite authorizer allow-list, plus a text check for joins that match on the e-mail column | Every non-read action and every read of `customers.email` that SQLite reports, decided by its own parser. SQLite does not report a column that a join matches by name (`USING (email)`, `NATURAL JOIN`), so `Database.run` refuses those joins itself |
 | 4 | Progress-handler deadline, `fetchmany` cap, 1 MB cell limit | Long queries, huge results, memory blow-ups |
 | 5 | E-mail regex on rows and on the final text | An address composed by the model or stored in free text |
 
@@ -82,7 +82,7 @@ Verified on the dev database; the evidence table is in [WP-02](work-packages/WP-
 | D2 | Two LLM calls per question: plan, then answer | The SQL must be validated and executed between them; the answer needs the rows | Twice the quota of a one-call design |
 | D3 | The plan is structured JSON with an `action` enum | Clarifying and refusing become ordinary branches the program can test, in place of text to be parsed | The model must fit a schema; a malformed reply is a failure |
 | D4 | The authorizer is the security boundary; the static guard is a courtesy filter | A text filter can disagree with the database about what a string means. The authorizer is the database's own parser | The guard duplicates some of what the engine would reject anyway |
-| D5 | `customers.email` is denied in the authorizer, with `DENY` over `IGNORE`, and the column is left out of the schema shown to the model | Meets "technically enforced" for the personal-data rule. `IGNORE` would silently return NULLs and wrong counts | `SELECT *` on `customers` fails and needs a repair round |
+| D5 | `customers.email` is denied in the authorizer, with `DENY` over `IGNORE`; joins that match on it by name are refused by a text check; and the column is left out of the schema shown to the model | Meets "technically enforced" for the personal-data rule. `IGNORE` would silently return NULLs and wrong counts. The authorizer alone was not enough: `customers a FULL JOIN customers b USING (email)` returned real addresses until WP-02 closed it | `SELECT *` on `customers` and every `NATURAL JOIN` fail and need a repair round |
 | D6 | Emitted SQL is plain SQLite on the base tables: no registered functions, no helper views | The `sql` field in `results.json` stays runnable by a grader on a stock SQLite | The city normalisation is a 12-deep `replace(...)` the model must copy exactly |
 | D7 | Assumption-first ambiguity policy: answer under a documented default reading and state it; ask only when no default reading exists | The brief accepts either. Batch mode cannot hold a conversation, so a clarifying question there forfeits the answer | Some answers follow a reading the user did not mean; the stated assumption is what makes that visible |
 | D8 | Assumptions are appended to the answer by the program | "State the assumption explicitly" is graded; a model may drop it from its prose | The answer reads slightly mechanical |
