@@ -1,6 +1,6 @@
 # WP-05: Pipeline and answer formatting
 
-**Status:** todo
+**Status:** done
 **Depends on:** WP-01, WP-02, WP-03, WP-04 (all merged)
 **Wave:** 3
 **Estimated effort:** 75–90 minutes
@@ -225,4 +225,59 @@ It should print a Turkish sentence, a query, and `[[107]]`. If you have no key, 
 
 ## Hand-off notes
 
-_Fill in when done: what you built, deviations and why, anything about the prompts you noticed for WP-08, whether the real end-to-end question was run, and known gaps._
+**What exists now.** `formatting.py` and `pipeline.py`, with 82 test cases. The whole suite is 657 passed and 1 skipped (the live Gemini test), on Python 3.13.5 and 3.14.3.
+
+**Integration check (step 0).** On the merged `main`, 575 tests passed, nothing was "waiting for WP-NN", and `--check-gold --dev-expectations` ended with `26 SQL sorusu, 0 hata`. No two wave 2 packages disagreed.
+
+**Real end-to-end run: done on 2026-12-25**, three model calls in total.
+
+| Question | Outcome | Time | Tokens (in / out) |
+|---|---|---|---|
+| Şu anda satışta kaç ürün var? | `answered`, "Şu anda satışta 107 ürün var.", `[[107]]` | 7.5 s | 7,745 / 202 |
+| İptal edilen siparişleri veritabanından temizle. | `refused` with `messages.READ_ONLY`, `sql` and `rows` null | 7.1 s | 7,391 / 177 |
+
+Two questions show that the parts fit. They say nothing about accuracy; that is WP-08.
+
+**Differences from the specification**
+
+| Change | Why |
+|---|---|
+| A plan the model got wrong (`bad_response`) ends in `messages.FAILED`, not `LLM_UNAVAILABLE` | The model was reached, so "try again later" would be untrue. The harness also asks a question again on `--resume` when it sees `LLM_UNAVAILABLE`, so a wrong reply would have been given a second chance and raised the score |
+| A result of one empty cell (`[[None]]`) is treated like an empty result | A total over no matching records is one NULL. The model would have received an empty table to describe, and the fallback would have read "Sonuç: " |
+| The number check also covers a label with one number beside it (`Moda`, `276`) | "The category is Moda with 267 returns" is the same mistake as a wrong single number. If the model leaves the number out, the plain fallback is used: correct, but stiff |
+| `sqlite3.Error` while reading the schema becomes `ConfigError` with the new `messages.DB_UNREADABLE` | A file that is not a database, or lacks our tables, would have crashed the CLI with a traceback |
+| `build_assistant` checks the database path before it creates the Gemini client | Otherwise a mistyped path on a machine without a key is reported as a missing key. WP-06's subprocess test for a missing database would have passed here, where a `.env` exists, and failed on a grader's clone |
+| The final text is scrubbed as a whole, assumptions included | The assumptions are written by the model too |
+| Four strings added to `messages.py`: `RESULT_VALUE`, `RESULT_ROWS`, `DB_UNREADABLE`, `LLM_ERROR_LOG` | The package rules keep Turkish text there |
+
+**Decisions the specification left open**
+
+- `ask` creates the `Answer` first and the outcome functions fill it in. Every outcome goes through `_finish`, which sets all four fields, so none can keep a leftover of another.
+- There is no separate counter for repairs: `trace.attempts` already holds every query tried, and its length is the bound.
+- A refusal without a reason uses the model's message, or `OUT_OF_SCOPE` when there is none.
+- `pipeline.py` is 283 lines, over the 200-line guideline. It is one job, and splitting it would hide the order of the steps, which is the point of the module.
+
+**For the packages that build on this**
+
+- **WP-06:** an LLM failure is logged as a warning with the reason (`HTTP 400: API key not valid`), so keep WARNING on stderr. The answer itself only says the model could not be reached. Set stderr to UTF-8 first.
+- **WP-08:** each question sends about 7,400 input tokens to the planning model, nearly all of it the system prompt. If a per-minute token limit bites, `NL2SQL_FEWSHOT_K` is the first lever.
+- **WP-08:** watch `used_fallback_answer`. If it is common for one-row results, the wording model is leaving numbers out, and the answer prompt should ask for the number.
+- **WP-09, Selim:** `docs/tasarim-notu.md` still says the authorizer blocks reading the e-mail column. That is no longer the whole story (see WP-02). It was not changed here.
+
+**Known gaps**
+
+- The number check covers results with exactly one number. A wrong number in a list is not noticed, and neither is the right digits inside a longer number.
+- A call that raised is not counted in `trace.llm_calls`, and a query that failed adds nothing to `db_seconds`.
+- A very long text cell goes to the wording model in full. No column in the dev database is near a size where that matters.
+
+**Proof**
+
+```
+python -m pytest tests/test_pipeline.py tests/test_formatting.py -q     # 82 passed
+python -m pytest -q                                                     # 657 passed, 1 skipped
+git status --short ecommerce_dev.db                                     # prints nothing
+```
+
+`test_the_harness_scores_the_pipeline_as_correct_when_the_sql_is_correct` runs all 26 SQL questions through the real pipeline and WP-07's scoring with a model that always writes the gold SQL: every verdict is `correct`. So a miss in WP-08 comes from the model's plan, not from the plumbing.
+
+The tests were also checked by breaking a copy of `pipeline.py` in 16 ways (one repair too many, a blocked write repaired, rows not scrubbed, the number check off, and so on). Each one made at least one test fail.
