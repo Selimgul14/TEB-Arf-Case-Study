@@ -1,6 +1,6 @@
 # WP-04: Schema context, prompts and few-shot bank
 
-**Status:** todo
+**Status:** done
 **Depends on:** WP-01
 **Wave:** 2 (parallel with WP-02, WP-03, WP-07, WP-09)
 **Estimated effort:** 90–120 minutes
@@ -400,4 +400,68 @@ Read the printed schema text yourself as if you were the model. Anything you cou
 
 ## Hand-off notes
 
-_Fill in when done: the final list of examples and what each teaches, the measured size of the schema text and of the full system prompt in characters, anything in the draft prompt you changed and why, and known gaps._
+**What exists now.** `describe_database`, the three prompt builders, `PLAN_SCHEMA`, `plan_from_json`, a bank of 12 examples and `select_examples`. The model was not called: the prompt text is unmeasured until WP-08.
+
+**Sizes on the dev database, in characters:** schema text 3,988; full system prompt 23,239 with the bank, 15,542 without it (`NL2SQL_FEWSHOT_K=-1`).
+
+**The bank**
+
+| Question | Teaches |
+|---|---|
+| Haziran ayında teslim edilen siparişlerden ne kadar kargo ücreti aldık? | Türkiye-time month without a year, status filter, shipping summed from `orders` alone |
+| Ağustos 2025'te net cirosu en yüksek alt kategori hangisi? | Refunds summed per line before the join, refunds follow the order date, "alt kategori" |
+| 2025'te İzmir'den kaç yeni müşteri üye oldu? | City normalisation, `is_deleted = 0`, `signup_date` not shifted, a rule is not an assumption |
+| En çok müşterimiz olan 3 şehir hangisi? | Grouping by the normalised city, readable label, unknown cities out |
+| Ev & Yaşam kategorisinde en çok ciro getiren 3 ürün hangileri? | Recursive subtree, top N with a tie-breaker |
+| Kategorilere göre toplam indirim tutarı nedir? | Roll-up to the top level, the "kategori" assumption |
+| Alt kategorilere göre iade oranı nedir? | Percentage, `COUNT(DISTINCT ...)` against several returns per line |
+| Kuponlu ve kuponsuz siparişlerde ortalama sepet tutarı ne kadar? | Coupon NULL or empty, revenue over distinct orders |
+| Haftanın hangi günü kaç sipariş alıyoruz? | `strftime('%w')` on shifted time, cancelled orders included |
+| İkinci çeyrekte 50.000 TL'den fazla harcayan müşterilerimiz kimler? | Quarter as a month range, grouping by `customer_id`, current customers |
+| Artık satılmayan ürünlerin toplam cirodaki payı yüzde kaç? | Share of a total, inactive products stay in revenue |
+| Hiç satılmamış ürünler hangileri? | `NOT EXISTS`, a cancelled order is not a sale |
+
+Each result was recomputed in plain Python over the raw rows (no SQL joins, `datetime` for the shift, `Decimal` for money), and all twelve matched. The values are pinned in `tests/test_fewshot.py`. A second test splits every return into two rows and expects the same twelve results.
+
+**Changes to the suggested examples.** Several suggestions were a WP-07 candidate with one constant changed ("İzmir'de kaç müşterimiz var?" against "İstanbul'da kaç müşterimiz var?"), so copying would have scored as understanding. WP-07's 0.8 similarity test does not catch these; the closest pair measured 0.56. The patterns are kept and the questions are different. The closest pair is now 0.37, measured against the sample questions and WP-07's candidate list. The behaviour examples changed for the same reason (order status in place of a price, newsletter addresses, newest customers, suppliers, "genel özet"), and "Satışlar nasıl?" left the `clarify` rule because it is nearly WP-07's "Satışlar nasıl gidiyor?".
+
+**Changes to the draft prompt**
+
+| Change | Why |
+|---|---|
+| Category, city and year in the patterns are `<placeholders>` | No dev value sits in the static text; a test checks it. The examples do name dev values, and a sentence says they are illustrations |
+| Net revenue uses one CTE (refunds per line) in place of two | Same result, shorter, and a period filter or a grouping goes in the usual place |
+| Cities are shown as `upper(substr(MAX(trim(city)), 1, 1)) \|\| substr(MAX(trim(city)), 2)` | The grouping key is `istanbul`; an employee and an expected result both say `İstanbul`. Grouping still uses `city_norm_sql`. **New pattern, not in `docs/data-notes.md`** |
+| `NULLIF` removed from the ratio pattern | SQLite already returns NULL for a division by zero |
+| New default readings: "en çok iade edilen" is by units; returns asked about on their own use `return_date`; a cancelled order counts as having ordered; a breakdown by city leaves unknown cities out; a named category includes what is below it | Gaps found while reading the prompt as the model. The first three follow WP-07's gold readings and the data notes; none is in the Ambiguity policy table of `docs/architecture.md` yet |
+| Added: `last N days`, coupon test, dates without a time zone, "no period named means no date filter", how to use the chat context | Each was something the draft left the model to guess |
+| The answer prompt says the program adds the assumptions | Otherwise the sentence and the appended assumption repeat each other |
+
+**Differences from the specification of the schema text**
+
+- `categories.name` and `customers.city` are not repeated as value lists. The category tree and the city spellings already show every value.
+- The Dates section also spells out "bu ay", "geçen ay" and the year for a month named without one. That year is the one with the most orders, not the latest: one order at 21:30 UTC on 31 December would otherwise move "Mart ayı" to an empty year.
+- An empty city is listed with NULL as unknown.
+- `orders.status` carries its Turkish words (kargoda, beklemede), because the stored values are English.
+
+**For other packages**
+
+- **WP-05:** `plan_from_json` returns `sql=None` for an `answer` without SQL, and `refusal_reason=None` for a `refuse` without a usable reason. The guard rejects the first as `empty`, which starts a repair; the second needs a fallback message. `describe_database` raises `sqlite3.Error` for a missing or non-SQLite file, so open `Database` first for its Turkish error.
+- **WP-07:** the behaviour examples are `nl2sql.prompts.BEHAVIOUR_EXAMPLES`, a list of `(question, Plan)`. Include them in the disjointness test.
+- **WP-08:** `prompts.py` is 400 lines, over the 200-line guidance, because the prompt text lives there. The logic is about 120 lines.
+
+**Known gaps**
+
+- Product and customer names typed with other letter case or without Turkish letters do not match: the prompt teaches normalisation for cities only.
+- The city label can still be wrong when every stored spelling is: a city stored only as `SANLIURFA` is shown that way.
+- Value lists print database text as it is. An e-mail address stored in a short-list column such as `returns.reason` would enter the prompt. The dev database has none, and `products.description` is never listed.
+
+**Proof**
+
+```
+python -m pytest tests/test_schema.py tests/test_prompts.py tests/test_fewshot.py -q     # 96 passed
+python -m pytest -q                                                                      # 132 passed
+python -c "from nl2sql.schema import describe_database; print(describe_database('ecommerce_dev.db'))"
+```
+
+The tests were also checked by breaking a copy of the code in ten ways (a missing `+3 hours`, a direct join to `returns`, deleted customers counted, the e-mail column listed, the latest year as default, a two-level tree and others). Each one made at least one test fail.
