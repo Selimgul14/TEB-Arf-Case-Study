@@ -1,6 +1,6 @@
 # WP-10: README and release check
 
-**Status:** todo
+**Status:** done
 **Depends on:** WP-01 to WP-09 and WP-11 merged; WP-12 too, if Selim had it built
 **Wave:** 7 (last)
 **Estimated effort:** 60–90 minutes
@@ -123,4 +123,51 @@ The first fifteen minutes of the interview are a presentation. The README's sect
 
 ## Hand-off notes
 
-_Fill in when done: the result of each release check, every README correction the fresh clone forced, the items waiting for Selim's decision, and anything not verified (for example macOS/Linux commands)._
+**Result.** The Turkish `README.md` has all thirteen sections. A fresh clone that followed only the README reached the right answer to the brief's first command, and all thirteen release checks pass. Date: 2026-12-26.
+
+### Release checks
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Fresh clone | Passed. Cloned from the local path, because GitHub does not have these commits yet |
+| 2 | README followed literally | Passed in Windows PowerShell with Python 3.13.5. No undocumented step. The advice for a blocked script policy was tried under `Restricted` and works |
+| 3 | Tests | 781 passed, 1 skipped (the live test) on Python 3.12.13, 3.13.5 and 3.14.3, each in its own clone and environment |
+| 4 | The brief's two commands | Both exit with 0. The batch of 7 took 55 seconds |
+| 5 | `results.json` | Exactly the five keys; V1 to V6 equal the expected rows; V7 refused with `sql` and `rows` null; UTF-8, no escapes, no `@` |
+| 6 | Another database | The same batch on `variant.db`: V1 to V6 equal the gold SQL run there, and none equals the dev database's result |
+| 7 | Behaviour by hand | Price update refused; e-mail request refused; "Satışlar nasıl?" asks back; profit question says the cost data is missing. The chat's clarification round works too |
+| 8 | Web page | Same number as the command line (199), e-mail example refused, no console errors. Ctrl+C was sent through a real console: exit code 0 after 0.6 seconds, no traceback. That closes the check WP-11 left open |
+| 9 | Database untouched | Byte-identical to the first commit |
+| 10 | No secrets | No `.env` tracked, no key-shaped string in the history, and the real key occurs nowhere in it |
+| 11 | Nothing stray | Clean |
+| 12 | Deliverables | All present. The design note has 549 words |
+| 13 | Work packages | All `done` except WP-12, which is not built. The README's bonus table says so |
+
+This took about 40 model calls.
+
+### Changes outside `README.md`
+
+- `docs/architecture.md`: the module table and D20 said that schema selection was built and measured in WP-12. They now say it is not built. If WP-12 is built later, change both back.
+- `PRODUCT.md`: said the web page was not built yet.
+- `docs/work-packages/WP-02-safe-execution.md`, `tests/test_pii.py`: the example address belonged to a customer in the dev database. It is an invented one now. It stays in the git history. All addresses in that database are fictional.
+
+### Corrections made to the README while checking it
+
+- The Kerem Yılmaz example named the wrong database: the dev database was answered correctly from the start, and the variant showed the mistake.
+- The join gap was called the only one the authorizer does not see. We know of one, which is a different claim.
+- The daily call figure now matches the run files: 339 calls on 25 December in runs that used only `gemini-3.5-flash-lite`.
+
+### For Selim to decide
+
+- **The AI-usage paragraph is a draft.** It says that Claude Code wrote the code, tests and documents under your direction and ran the evaluations. Read it, and change it to what you want to state.
+- **First-person claims.** The README and the report say "denedim", "ölçtüm", "buldum". An agent did that work. Repeat the ones you want to defend, or change the wording.
+- **Access.** The repository is private. Add the graders as collaborators, or make it public. The README's clone address works for them only after a push.
+- **Agent documents.** Keep `CLAUDE.md`, `PRODUCT.md` and `docs/work-packages/`, or remove them. The README links to `docs/architecture.md` and mentions `docs/work-packages/`, so removing them means editing it.
+- **The brief PDF** is git-ignored and should stay out if the repository becomes public.
+
+### Not verified
+
+- The macOS and Linux commands, and Python 3.11.
+- `python -m eval.run_eval --db eval/variant.db --name deneme` was not repeated here, to save about 70 calls. The final runs used the same command with other names.
+- A clone from GitHub, and how the Mermaid diagram looks there.
+- The answer layout: after a list, "Varsayım: ..." continues on the last line. Listed under "Bilinen eksikler". The fix is in `_answered` in `nl2sql/pipeline.py`, where the parts are joined with a space.

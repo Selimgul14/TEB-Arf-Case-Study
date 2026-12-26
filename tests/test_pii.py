@@ -13,8 +13,8 @@ from nl2sql.pii import contains_email, scrub_rows, scrub_text
 @pytest.mark.parametrize(
     ("text", "scrubbed"),
     [
-        ("kerem.yilmaz@example.com", EMAIL_MASK),
-        ("Adresi kerem.yilmaz@example.com.", f"Adresi {EMAIL_MASK}."),
+        ("ayse.ornek@example.com", EMAIL_MASK),
+        ("Adresi ayse.ornek@example.com.", f"Adresi {EMAIL_MASK}."),
         ("a@example.com, b+c@mail.example.com.tr", f"{EMAIL_MASK}, {EMAIL_MASK}"),
         ("şükrü.çağlayan@example.com", EMAIL_MASK),
         ("KEREM_YILMAZ-85@EXAMPLE.COM", EMAIL_MASK),

@@ -18,7 +18,7 @@ Diğer belgeler: [değerlendirme raporu](docs/degerlendirme-raporu.md), [tasarı
 
 ## Kurulum
 
-Python 3.11 veya üstü gerekir. 3.13 ve 3.14 ile denedim.
+Python 3.11 veya üstü gerekir. 3.12, 3.13 ve 3.14 ile denedim.
 
 1. Repoyu indirin.
 
@@ -249,6 +249,7 @@ Yöntem, hata analizi ve deneyler [değerlendirme raporunda](docs/degerlendirme-
 - Program yalnızca tek sayılık sonuçlarda cümledeki sayıyı denetliyor. Listedeki yanlış bir sayıyı ya da "arttı" yerine "azaldı" denmesini fark etmez.
 - Şehir adlarında büyük-küçük harf, Türkçe karakter ve boşluk farkları gideriliyor, yazım hatası giderilmiyor: "Istanbull" eşleşmez. Müşteri ve ürün adları veritabanındaki gibi yazılmalı.
 - Önceki sorular hatırlanmıyor. Yalnızca netleştirici bir sorunun yanıtı önceki soruyla birlikte değerlendirilir, o da bir tur.
+- Cevap bir listeyse "Varsayım: ..." cümlesi yeni satıra geçmiyor, listenin son satırına ekleniyor.
 
 **Güvenlik ve gizlilik**
 
@@ -260,7 +261,7 @@ Yöntem, hata analizi ve deneyler [değerlendirme raporunda](docs/degerlendirme-
 **Ölçüm**
 
 - Soru seti küçük, doğru SQL'leri de prompt'u da ben hazırladım. Aynı ayarlarla iki tam koşu yapmadığım için oynama payını bilmiyorum.
-- Python 3.11 ve 3.12'yi, macOS ve Linux kurulum adımlarını denemedim. Web sayfasını yalnızca Chromium tabanlı bir tarayıcıda denedim; JavaScript'i için otomatik tarayıcı testi yok.
+- Python 3.11'i, macOS ve Linux kurulum adımlarını denemedim. Web sayfasını yalnızca Chromium tabanlı bir tarayıcıda denedim; JavaScript'i için otomatik tarayıcı testi yok.
 
 ## Yapay zekâ araçlarının kullanımı
 
