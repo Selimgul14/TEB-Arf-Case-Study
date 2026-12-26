@@ -143,6 +143,7 @@ python -m eval.run_eval --db ecommerce_dev.db --check-gold --dev-expectations
 | `--questions PATH` | Defaults to `eval/questions.json` |
 | `--ids V1,E03` | Run only these |
 | `--limit N` | Run only the first N. For smoke runs |
+| `--repeat N` | Ask each question N times, as `E16-1`, `E16-2` and so on. Added in WP-08 for problems that come and go |
 | `--resume` | Continue a run whose directory exists, skipping ids already scored. The daily quota can end a run early; this is how it is finished the next day |
 | `--check-gold` | No LLM. Run every `gold_sql` and `accepted_sql` through `check_sql` and `Database.run`, and report any that fail |
 | `--dev-expectations` | With `--check-gold`: also compare each sample's gold result with its `expected_rows_dev` |

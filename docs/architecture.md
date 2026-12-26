@@ -93,7 +93,7 @@ Verified on the dev database; the evidence table is in [WP-02](work-packages/WP-
 | D11 | Repairs are bounded at 2. A blocked write is never repaired; a protected-column error is | Bounded as the brief requires. Asking the model to "fix" a `DELETE` would be asking it to try harder to write | A third attempt might occasionally have succeeded |
 | D12 | Row cap 500 through `fetchmany`; timeout 5 s through the progress handler | No SQL rewriting, no threads. 500 covers every list a business user reads while stopping a full-table dump | A legitimate 501-row list is cut, with a note saying so |
 | D13 | Numbers are formatted by Python, and a single-number answer is checked against the rows | A model can transpose digits when copying a number into a sentence | Lists are not checked the same way |
-| D14 | Model routing: a stronger model plans the SQL, a lighter one words the answer, and planning falls back to the lighter one when quota is exhausted | Planning needs reasoning, wording does not; unpublished free-tier limits make exhaustion a real risk during the hidden test | Two model names to document; results can differ after a fallback |
+| D14 | `gemini-3.5-flash-lite` plans the SQL and words the answer. Each step has its own setting, and planning can fall back to a second model when quota is exhausted | The first plan was a stronger planner, `gemini-helium`. Its free tier turned out to allow 20 requests a day, so a hidden test of more than 20 questions would change models halfway. In the final runs the lighter model got the right rows for all 28 SQL questions on both databases, and 55 of the 56 answers passed (`dev-final`, `variant-final`) | On 11 hard questions both models planned everything correctly (`variant-helium` against `variant-final`), with `gemini-helium` about 20 times slower. Eleven questions cannot rule out a difference on harder ones. With one model for everything the fallback does nothing until `NL2SQL_MODEL` names another |
 | D15 | Throttle between calls, bounded exponential backoff on 429 and 5xx | Free-tier limits are per minute and per day; a batch must survive both | Batch runs are slow by design |
 | D16 | Optional on-disk LLM cache, off by default | Daily quota is the scarcest resource while developing | A cached reply hides model variance; real eval runs record whether the cache was on |
 | D17 | Gold SQL is executed live, on whichever database the harness is given | The same question set scores the dev database, the variant, and the graders' | Gold SQL must itself be correct; each query is hand-verified |
@@ -147,15 +147,15 @@ Read from Google's documentation on 2026-12-25. Nothing here was run against the
 
 | Model | Class | Paid price per 1M tokens (input / output) | Free-tier limits |
 |---|---|---|---|
-| `gemini-helium` | Flash-class, Gemini 4, released 2026-12-18 | $1.50 / $7.50 | Not published anywhere |
+| `gemini-helium` | Flash-class, Gemini 4, released 2026-12-18 | $1.50 / $7.50 | **20 requests/day**, read from the API's own 429 on 2026-12-25 |
 | `gemini-3.5-flash-lite` | Flash-Lite | $0.30 / $2.50 | Unofficial reading, October 2026: 15 requests/minute, 500 requests/day |
 | `gemini-3.8-flash` | Previous Flash | $0.75 / $3.75 | Unofficial reading: 5 requests/minute, **20 requests/day** |
 
 Google does not publish free-tier limits for text models; each project's limits are shown at `aistudio.google.com/rate-limit`. They apply per project, and the daily quota resets at midnight Pacific time. **Selim reads the real numbers for his project there and records them in WP-03's hand-off notes before the first evaluation run.**
 
-**Starting configuration:** plan with `gemini-helium`, answer with `gemini-3.5-flash-lite`, fall back to `gemini-3.5-flash-lite` for planning. WP-08 measures both models on the planning step and the README names the one the graders should use. `gemini-3.8-flash` is ruled out: 20 requests a day covers about nine questions.
+**Configuration:** `gemini-3.5-flash-lite` plans and answers. The project started with `gemini-helium` as the planner and changed in WP-08 (D14). `gemini-helium` and `gemini-3.8-flash` are ruled out as defaults for the same reason: 20 requests a day do not cover one evaluation run.
 
-**Quota arithmetic:** one question costs about 2 calls, one on each model, plus up to 2 repair calls. A 35-question evaluation run is roughly 40 planning calls and 35 answer calls.
+**Quota arithmetic:** one question costs about 2 calls, one to plan and one to word the answer, plus up to 2 repair calls. Both use the same model and so the same quota. A 40-question evaluation run is about 40 planning calls and 28 answer calls.
 
 **Data-use risk:** on the free tier Google may use prompts and responses to improve its products, human reviewers may read them, and the terms say not to submit personal information. E-mail addresses never reach the model, because the engine refuses to read them. Customer names in result rows do. The data here is fictional, so the risk is accepted for the case study, stated under known gaps in the README, and addressed in the design note (paid tier or a self-hosted model, plus replacing names with placeholders before the answer call).
 
@@ -166,9 +166,9 @@ All settings come from environment variables, with a local `.env` loaded by `ask
 | Variable | Default | Meaning |
 |---|---|---|
 | `GEMINI_API_KEY` | none, required | API key |
-| `NL2SQL_MODEL` | `gemini-helium` | Model for the plan and repair calls |
+| `NL2SQL_MODEL` | `gemini-3.5-flash-lite` | Model for the plan and repair calls |
 | `NL2SQL_ANSWER_MODEL` | `gemini-3.5-flash-lite` | Model for the answer call |
-| `NL2SQL_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | Used for planning once the main model's quota is exhausted; empty disables it |
+| `NL2SQL_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | Used for planning once the main model's quota is exhausted; no effect when it is the main model; empty disables it |
 | `NL2SQL_THINKING_LEVEL` | `low` | Thinking level for plan and repair calls; empty sends none |
 | `NL2SQL_MIN_CALL_INTERVAL_S` | `4.0` | Minimum seconds between two calls to the same model |
 | `NL2SQL_LLM_MAX_RETRIES` | `4` | Retries on 429 and 5xx |
@@ -177,5 +177,5 @@ All settings come from environment variables, with a local `.env` loaded by `ask
 | `NL2SQL_QUERY_TIMEOUT_S` | `5` | Query timeout |
 | `NL2SQL_MAX_REPAIRS` | `2` | Repair attempts after the first query |
 | `NL2SQL_ANSWER_ROWS` | `50` | Rows shown to the answer model |
-| `NL2SQL_FEWSHOT_K` | `0` | Number of examples selected per question; 0 sends the whole bank, a negative value sends none |
+| `NL2SQL_FEWSHOT_K` | `0` | Number of examples selected per question; 0 sends the whole bank, a negative value sends none. Measured in WP-08: whole bank 28/28, 4 examples 28/28, none 25/28 |
 | `NL2SQL_LLM_CACHE_DIR` | empty | Directory for the on-disk reply cache; empty disables it |

@@ -147,7 +147,7 @@ python -m pytest tests/test_llm.py --live -q   # same
 >
 > | Model | RPM | TPM | RPD |
 > |---|---|---|---|
-> | `gemini-helium` | _not read yet_ | _not read yet_ | _not read yet_ |
+> | `gemini-helium` | _not read yet_ | _not read yet_ | **20** (from a real 429, WP-08) |
 > | `gemini-3.5-flash-lite` | _not read yet_ | _not read yet_ | _not read yet_ |
 >
 > Check on the same page that the project is on the free tier; an API reply does not say so. If either RPM is below 15, raise `NL2SQL_MIN_CALL_INTERVAL_S` to at least 60 / RPM (the default of 4 s allows 15 a minute).
@@ -167,7 +167,7 @@ Five successful calls were spent: two on `gemini-helium`, three on `gemini-3.5-f
 
 - A nullable enum (`{"type": ["string", "null"]}` with `null` in the list) is accepted.
 - `thoughts_token_count` was missing from both replies whose raw usage was printed, including the one with thinking set to `low`.
-- **No real 429 was seen**, and none was provoked. The per-day check (`PerDay` or `per day` anywhere in the error) is therefore untested against Google's real body. If it does not match, planning still falls back, after 75 seconds of retries. The first person to see a 429 should paste its body here.
+- **No real 429 was seen**, and none was provoked. The per-day check (`PerDay` or `per day` anywhere in the error) is therefore untested against Google's real body. If it does not match, planning still falls back, after 75 seconds of retries. The first person to see a 429 should paste its body here. **Seen in WP-08 on 2026-12-25:** `quotaId = GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue = 20`, model `gemini-helium`. The check matched, and the client fell back at once without retrying.
 
 **Installed SDK (3.12.0) against this document**
 

@@ -1,0 +1,192 @@
+[
+  {
+    "id": "E16-1",
+    "level": "zor",
+    "tags": [
+      "names",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": false,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' AND c.is_deleted = 0 GROUP BY c.customer_id",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "actual_rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "answer": "Kerem Yılmaz isimli müşterilerden biri 2 sipariş, diğer Kerem Yılmaz ise 5 sipariş vermiştir. Varsayım: Sipariş sayısına iptal edilen siparişler dahildir.",
+    "assumptions": [
+      "Sipariş sayısına iptal edilen siparişler dahildir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7420,
+    "output_tokens": 227,
+    "estimated_cost_usd": 0.0027935,
+    "total_seconds": 4.466741100070067,
+    "llm_seconds": 2.0388277999591082,
+    "db_seconds": 0.0020972000202164054
+  },
+  {
+    "id": "E16-2",
+    "level": "zor",
+    "tags": [
+      "names",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": false,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' AND c.is_deleted = 0 GROUP BY c.customer_id",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "actual_rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "answer": "Kerem Yılmaz isimli müşterilerden biri 2, diğeri ise 5 sipariş vermiştir. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir.",
+    "assumptions": [
+      "Sipariş sayılarına iptal edilen siparişler dahildir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7419,
+    "output_tokens": 234,
+    "estimated_cost_usd": 0.0028107,
+    "total_seconds": 14.423234399990179,
+    "llm_seconds": 2.873821599991061,
+    "db_seconds": 0.0010303000453859568
+  },
+  {
+    "id": "E16-3",
+    "level": "zor",
+    "tags": [
+      "names",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": false,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' AND c.is_deleted = 0 GROUP BY c.customer_id",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "actual_rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "answer": "Kerem Yılmaz isimli müşterilerden biri 2, diğeri ise 5 sipariş vermiştir. Varsayım: İptal edilen siparişler dahildir. Varsayım: Aynı adı taşıyan birden fazla müşteri olması durumunda her biri ayrı ayrı listelenmiştir.",
+    "assumptions": [
+      "İptal edilen siparişler dahildir.",
+      "Aynı adı taşıyan birden fazla müşteri olması durumunda her biri ayrı ayrı listelenmiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7419,
+    "output_tokens": 227,
+    "estimated_cost_usd": 0.0027932,
+    "total_seconds": 9.950594500056468,
+    "llm_seconds": 6.580572500010021,
+    "db_seconds": 0.0008042999543249607
+  }
+]

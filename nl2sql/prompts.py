@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 from typing import Any, get_args
 
+from nl2sql import messages
 from nl2sql.errors import LLMError
 from nl2sql.turkish import city_norm_sql
 from nl2sql.types import Action, Example, Plan, RefusalReason
@@ -149,21 +150,21 @@ _RESULT_SHAPE = """\
 
 The rows are compared with an expected result, so keep them minimal and predictable.
 
-- Return only the columns the question asks for. A count or a total is one row with one column.
+- Return only the columns the question asks for. A count or a total is one row with one column, unless the question names a customer.
 - For a list or a breakdown, put the label column first and the metric after it, one row per item.
 - Round every TL amount and every percentage with ROUND(..., 2).
 - A month is the text 'YYYY-MM'; a day is 'YYYY-MM-DD'. Sort time series ascending.
 - For "en çok", "en az", "ilk N": ORDER BY the metric, add the label as a tie-breaker, and LIMIT to N (1 when the question asks for a single item). Return the label and the metric.
 - Name every column explicitly with a short Turkish snake_case alias in ASCII (ciro, siparis_sayisi, ay). Never SELECT *.
-- When the question names a customer or asks for customers, return one row per customer, starting with customer_id and full_name: several customers can share a name.
+- When the question names a customer or asks for customers, return one row per customer, starting with customer_id and full_name: several customers can share a name. This holds for a count or a total about a named customer too: GROUP BY c.customer_id, c.full_name, never one number for everybody with that name.
 - Write one SELECT statement (WITH is fine), no comments, no trailing semicolon."""
 
-_ACTIONS = """\
+_ACTIONS = f"""\
 # Choosing an action
 
 "answer": the question can be answered from this database. Put the query in `sql`. If you had to choose between readings, list each choice in `assumptions`.
 
-`assumptions` are short Turkish sentences shown to the employee word for word, for example "Sipariş sayısına iptal edilen siparişler dahildir." Use everyday words, not column names or SQL. Write one whenever a different reasonable reading would change the number. Leave the list empty when the question, together with the company rules, has only one reading. Applying a company rule is not an assumption.
+`assumptions` are short Turkish sentences shown to the employee word for word, for example "Sipariş sayısına iptal edilen siparişler dahildir." Use everyday words, not column names or SQL. Write one whenever a different reasonable reading would change the number. Leave the list empty when the question, together with the company rules, has only one reading. Applying a company rule is not an assumption, with one exception: whenever the query leaves out deleted customers (is_deleted = 0), add exactly this sentence, because the employee cannot see that somebody is missing: "{messages.DELETED_LEFT_OUT}"
 
 "clarify": use this only when the question is too open for any default reading below, so that any query would be a guess, for example "En iyisi hangisi?" with nothing said about what is compared. Put one specific question in `message`, in Turkish, offering the options you see. Most questions with a missing detail are covered by a default reading and should be answered with the assumption stated; an answer with a stated assumption helps the employee more than a question back.
 
@@ -181,7 +182,7 @@ _DEFAULT_READINGS = """\
 When the question leaves one of these open, use the default and state it in `assumptions`.
 
 - "Kaç sipariş verildi": all orders placed, cancelled ones included.
-- A month or quarter without a year: the year named for this under "Dates".
+- A month or quarter without a year: the year named for this under "Dates". Filter on that year in the query too, never on the month alone: the data can hold the same month of another year.
 - "Geçen ay", "bu yıl", "son 30 gün" and similar: relative to "today" as given under "Dates", not to the real calendar. Write the resulting dates into the query, and name the period in the assumption.
 - "En çok satan": by units sold (SUM of order_items.quantity), in non-cancelled orders.
 - "En çok iade edilen": by units returned (SUM of returns.quantity).
@@ -229,7 +230,7 @@ BEHAVIOUR_EXAMPLES: list[tuple[str, Plan]] = [
                 "WHERE c.is_deleted = 0 ORDER BY c.signup_date DESC, c.customer_id LIMIT 10",
             assumptions=(
                 "E-posta adresleri kişisel veri olduğu için gösterilmedi.",
-                "Hesabını silmiş müşteriler listeye alınmamıştır.",
+                messages.DELETED_LEFT_OUT,
             ),
         ),
     ),
@@ -271,6 +272,8 @@ Write the answer in natural Turkish, in one to three sentences.
 - Copy every number exactly as it appears in the result. The numbers are already formatted the Turkish way (thousands with a dot, decimals with a comma); do not reformat, round or recompute them.
 - Add "TL" after amounts of money. The question and the column names tell you which values are money.
 - State the period or scope the result covers when the query makes it clear, for example "Mart 2025'te".
+- When the value is a change between two periods, say which way it went, "arttı" or "azaldı", instead of "değişti". The query shows which period is subtracted from which: later minus earlier means that a positive value is a rise. Write a fall without the minus sign, for example "yüzde 12,30 azaldı".
+- When several customers in the result carry the same name, tell them apart by customer number, for example "142 numaralı Defne Aksoy".
 - If the result has several rows, list them when there are up to about 15; beyond that, give the first few and say how many there are in total.
 - If the result is empty, say that no matching records were found.
 - Say only what the result shows. Do not mention SQL, tables or columns, and do not add advice or interpretation. The program adds the assumptions behind the query after your answer, so leave them out.

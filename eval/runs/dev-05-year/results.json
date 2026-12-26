@@ -1,0 +1,24 @@
+[
+  {
+    "id": "E04-1",
+    "question": "Mart ayında kaç sipariş verildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-03'",
+    "rows": [
+      [
+        199
+      ]
+    ],
+    "answer": "Mart 2025'te 199 sipariş verilmiştir. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Mart ayı olarak 2025 yılı esas alınmıştır."
+  },
+  {
+    "id": "E04-2",
+    "question": "Mart ayında kaç sipariş verildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-03'",
+    "rows": [
+      [
+        199
+      ]
+    ],
+    "answer": "Mart 2025'te 199 sipariş verilmiştir. Varsayım: Sipariş sayısına iptal edilen siparişler dahildir."
+  }
+]

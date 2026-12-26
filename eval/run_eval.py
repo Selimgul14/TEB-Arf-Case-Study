@@ -282,6 +282,7 @@ def parse_arguments(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--questions", default=str(EVAL_DIR / "questions.json"), help="soru dosyası")
     parser.add_argument("--ids", help="yalnızca bu sorular, örneğin V1,E03")
     parser.add_argument("--limit", type=int, help="yalnızca ilk N soru")
+    parser.add_argument("--repeat", type=int, default=1, help="her soruyu N kez sorar (E16-1, E16-2, ...)")
     parser.add_argument("--resume", action="store_true", help="yarım kalan koşuyu sürdürür")
     parser.add_argument("--check-gold", action="store_true",
                         help="LLM kullanmadan beklenen sorguların çalıştığını denetler")
@@ -303,7 +304,12 @@ def load_entries(args: argparse.Namespace) -> list[dict]:
         if unknown:
             raise ConfigError(f"Soru setinde olmayan id: {', '.join(sorted(unknown))}")
         entries = [entry for entry in entries if entry["id"] in wanted]
-    return entries[:args.limit]
+    entries = entries[:args.limit]
+    if args.repeat > 1:
+        # The model's replies vary, so one pass does not prove that a problem is gone.
+        rounds = range(1, args.repeat + 1)
+        entries = [{**entry, "id": f"{entry['id']}-{n}"} for n in rounds for entry in entries]
+    return entries
 
 
 def evaluate(args: argparse.Namespace, entries: list[dict]) -> int:

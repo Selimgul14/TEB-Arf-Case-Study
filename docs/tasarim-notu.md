@@ -4,7 +4,7 @@ Bugünkü sistemi altı tabloya, kurgusal veriye ve SQLite'a göre tasarladım. 
 
 ## Güvenlik ve kişisel veri
 
-Bugün yazmayı read-only bağlantı ve authorizer, e-posta kolonunun okunmasını da authorizer engelliyor. Oracle'da bu sınırı veritabanı yetkisine taşırım: asistan, yalnızca hazırlanmış view'larda `READ` yetkisi olan hesaplarla bağlanır. `SELECT` yetkisi vermem, çünkü kilitlemeye de izin verir. Çağırabileceği fonksiyonları da kısıtlarım, çünkü Oracle'da bir sorgu, autonomous transaction kullanan bir fonksiyon üzerinden yazabilir. Bedeli, her yeni ihtiyacın view ve yetki talebi beklemesi.
+Bugün yazmayı read-only bağlantı ve authorizer, e-posta kolonunun okunmasını authorizer ve JOIN'lere bakan bir metin kontrolü engelliyor. Oracle'da bu sınırı veritabanı yetkisine taşırım: asistan, yalnızca hazırlanmış view'larda `READ` yetkisi olan hesaplarla bağlanır. `SELECT` yetkisi vermem, çünkü kilitlemeye de izin verir. Çağırabileceği fonksiyonları da kısıtlarım, çünkü Oracle'da bir sorgu, autonomous transaction kullanan bir fonksiyon üzerinden yazabilir. Bedeli, her yeni ihtiyacın view ve yetki talebi beklemesi.
 
 Hassas kolonları view'a hiç koymam. Data Redaction ile maskelemek kolay görünüyor, ama Oracle bu özelliğin serbest SQL çalıştıran kullanıcıya karşı koruma amaçlamadığını yazıyor; asistan da serbest SQL çalıştırıyor. Karşılığında o kolonlara dayanan meşru sorular da cevapsız kalır.
 

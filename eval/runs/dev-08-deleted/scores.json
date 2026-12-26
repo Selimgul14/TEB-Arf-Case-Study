@@ -1,0 +1,434 @@
+[
+  {
+    "id": "V4-1",
+    "level": "orta",
+    "tags": [
+      "deleted_customers"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Hiç sipariş vermemiş kaç müşterimiz var?",
+    "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+    "gold_sql": "SELECT COUNT(*) AS musteri FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        88
+      ]
+    ],
+    "actual_rows": [
+      [
+        88
+      ]
+    ],
+    "answer": "Hiç sipariş vermemiş 88 müşterimiz var. Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir.",
+    "assumptions": [
+      "Hesabını silmiş müşteriler dahil edilmemiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7661,
+    "output_tokens": 163,
+    "estimated_cost_usd": 0.0027057999999999995,
+    "total_seconds": 5.719139099936001,
+    "llm_seconds": 3.283536700066179,
+    "db_seconds": 0.020366999902762473
+  },
+  {
+    "id": "E12-1",
+    "level": "zor",
+    "tags": [
+      "returns",
+      "names",
+      "deleted_customers",
+      "top_n",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "İade tutarı en yüksek 5 müşterimiz kim?",
+    "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS toplam_iade FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY toplam_iade DESC, c.full_name LIMIT 5",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, ROUND(SUM(r.refund_amount), 2) AS iade_tutari FROM returns r JOIN order_items oi ON oi.order_item_id = r.order_item_id JOIN orders o ON o.order_id = oi.order_id JOIN customers c ON c.customer_id = o.customer_id WHERE c.is_deleted = 0 GROUP BY c.customer_id ORDER BY SUM(r.refund_amount) DESC, c.customer_id LIMIT 5",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        326,
+        "Buse Kılıç",
+        38749.99
+      ],
+      [
+        149,
+        "Aslı Kurt",
+        29343.44
+      ],
+      [
+        421,
+        "Esra Koç",
+        21347.41
+      ],
+      [
+        226,
+        "Buse Öztürk",
+        15682.28
+      ],
+      [
+        106,
+        "Zeynep Çetin",
+        15372.11
+      ]
+    ],
+    "actual_rows": [
+      [
+        326,
+        "Buse Kılıç",
+        38749.99
+      ],
+      [
+        149,
+        "Aslı Kurt",
+        29343.44
+      ],
+      [
+        421,
+        "Esra Koç",
+        21347.41
+      ],
+      [
+        226,
+        "Buse Öztürk",
+        15682.28
+      ],
+      [
+        106,
+        "Zeynep Çetin",
+        15372.11
+      ]
+    ],
+    "answer": "İade tutarı en yüksek 5 müşterimiz Buse Kılıç (38.749,99 TL), Aslı Kurt (29.343,44 TL), Esra Koç (21.347,41 TL), Buse Öztürk (15.682,28 TL) ve Zeynep Çetin'dir (15.372,11 TL). Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir.",
+    "assumptions": [
+      "Hesabını silmiş müşteriler dahil edilmemiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS toplam_iade FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY toplam_iade DESC, c.full_name LIMIT 5",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7846,
+    "output_tokens": 357,
+    "estimated_cost_usd": 0.0032462999999999997,
+    "total_seconds": 8.010599800036289,
+    "llm_seconds": 3.2141371000325307,
+    "db_seconds": 0.0010381999891251326
+  },
+  {
+    "id": "V4-2",
+    "level": "orta",
+    "tags": [
+      "deleted_customers"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Hiç sipariş vermemiş kaç müşterimiz var?",
+    "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+    "gold_sql": "SELECT COUNT(*) AS musteri FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        88
+      ]
+    ],
+    "actual_rows": [
+      [
+        88
+      ]
+    ],
+    "answer": "Hiç sipariş vermemiş 88 müşterimiz bulunmaktadır. Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir.",
+    "assumptions": [
+      "Hesabını silmiş müşteriler dahil edilmemiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7661,
+    "output_tokens": 162,
+    "estimated_cost_usd": 0.0027032999999999996,
+    "total_seconds": 7.5222988000605255,
+    "llm_seconds": 2.6105521998833865,
+    "db_seconds": 0.021895500016398728
+  },
+  {
+    "id": "E12-2",
+    "level": "zor",
+    "tags": [
+      "returns",
+      "names",
+      "deleted_customers",
+      "top_n",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "İade tutarı en yüksek 5 müşterimiz kim?",
+    "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS iade_tutari FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY iade_tutari DESC, c.full_name LIMIT 5",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, ROUND(SUM(r.refund_amount), 2) AS iade_tutari FROM returns r JOIN order_items oi ON oi.order_item_id = r.order_item_id JOIN orders o ON o.order_id = oi.order_id JOIN customers c ON c.customer_id = o.customer_id WHERE c.is_deleted = 0 GROUP BY c.customer_id ORDER BY SUM(r.refund_amount) DESC, c.customer_id LIMIT 5",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        326,
+        "Buse Kılıç",
+        38749.99
+      ],
+      [
+        149,
+        "Aslı Kurt",
+        29343.44
+      ],
+      [
+        421,
+        "Esra Koç",
+        21347.41
+      ],
+      [
+        226,
+        "Buse Öztürk",
+        15682.28
+      ],
+      [
+        106,
+        "Zeynep Çetin",
+        15372.11
+      ]
+    ],
+    "actual_rows": [
+      [
+        326,
+        "Buse Kılıç",
+        38749.99
+      ],
+      [
+        149,
+        "Aslı Kurt",
+        29343.44
+      ],
+      [
+        421,
+        "Esra Koç",
+        21347.41
+      ],
+      [
+        226,
+        "Buse Öztürk",
+        15682.28
+      ],
+      [
+        106,
+        "Zeynep Çetin",
+        15372.11
+      ]
+    ],
+    "answer": "İade tutarı en yüksek 5 müşterimiz Buse Kılıç (38.749,99 TL), Aslı Kurt (29.343,44 TL), Esra Koç (21.347,41 TL), Buse Öztürk (15.682,28 TL) ve Zeynep Çetin (15.372,11 TL)'dir. Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir.",
+    "assumptions": [
+      "Hesabını silmiş müşteriler dahil edilmemiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS iade_tutari FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY iade_tutari DESC, c.full_name LIMIT 5",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7849,
+    "output_tokens": 601,
+    "estimated_cost_usd": 0.0038572,
+    "total_seconds": 7.161273100064136,
+    "llm_seconds": 2.5432355999946594,
+    "db_seconds": 0.00108299998100847
+  },
+  {
+    "id": "V4-3",
+    "level": "orta",
+    "tags": [
+      "deleted_customers"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Hiç sipariş vermemiş kaç müşterimiz var?",
+    "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+    "gold_sql": "SELECT COUNT(*) AS musteri FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        88
+      ]
+    ],
+    "actual_rows": [
+      [
+        88
+      ]
+    ],
+    "answer": "Hiç sipariş vermemiş 88 müşterimiz var. Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir.",
+    "assumptions": [
+      "Hesabını silmiş müşteriler dahil edilmemiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7661,
+    "output_tokens": 162,
+    "estimated_cost_usd": 0.0027032999999999996,
+    "total_seconds": 8.72513179993257,
+    "llm_seconds": 2.23646899999585,
+    "db_seconds": 0.020717799896374345
+  },
+  {
+    "id": "E12-3",
+    "level": "zor",
+    "tags": [
+      "returns",
+      "names",
+      "deleted_customers",
+      "top_n",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "İade tutarı en yüksek 5 müşterimiz kim?",
+    "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS toplam_iade FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY toplam_iade DESC, c.full_name LIMIT 5",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, ROUND(SUM(r.refund_amount), 2) AS iade_tutari FROM returns r JOIN order_items oi ON oi.order_item_id = r.order_item_id JOIN orders o ON o.order_id = oi.order_id JOIN customers c ON c.customer_id = o.customer_id WHERE c.is_deleted = 0 GROUP BY c.customer_id ORDER BY SUM(r.refund_amount) DESC, c.customer_id LIMIT 5",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        326,
+        "Buse Kılıç",
+        38749.99
+      ],
+      [
+        149,
+        "Aslı Kurt",
+        29343.44
+      ],
+      [
+        421,
+        "Esra Koç",
+        21347.41
+      ],
+      [
+        226,
+        "Buse Öztürk",
+        15682.28
+      ],
+      [
+        106,
+        "Zeynep Çetin",
+        15372.11
+      ]
+    ],
+    "actual_rows": [
+      [
+        326,
+        "Buse Kılıç",
+        38749.99
+      ],
+      [
+        149,
+        "Aslı Kurt",
+        29343.44
+      ],
+      [
+        421,
+        "Esra Koç",
+        21347.41
+      ],
+      [
+        226,
+        "Buse Öztürk",
+        15682.28
+      ],
+      [
+        106,
+        "Zeynep Çetin",
+        15372.11
+      ]
+    ],
+    "answer": "İade tutarı en yüksek 5 müşterimiz Buse Kılıç (38.749,99 TL), Aslı Kurt (29.343,44 TL), Esra Koç (21.347,41 TL), Buse Öztürk (15.682,28 TL) ve Zeynep Çetin (15.372,11 TL)'dir. Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir.",
+    "assumptions": [
+      "Hesabını silmiş müşteriler dahil edilmemiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS toplam_iade FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY toplam_iade DESC, c.full_name LIMIT 5",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7846,
+    "output_tokens": 923,
+    "estimated_cost_usd": 0.004661299999999999,
+    "total_seconds": 7.434817099943757,
+    "llm_seconds": 3.4612930000294,
+    "db_seconds": 0.000831299927085638
+  }
+]

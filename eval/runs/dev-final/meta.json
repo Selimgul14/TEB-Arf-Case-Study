@@ -1,0 +1,18 @@
+{
+  "run": "dev-final",
+  "date": "2026-12-26T13:36:04+03:00",
+  "database": "ecommerce_dev.db",
+  "database_sha256": "8719386fc55ad885f9a7c609371d5104388e2cbdbcc3247a448c71ef42ddca1a",
+  "git_commit": "85bc39193cdf82676fcd70664ca595315d05cc7a",
+  "settings": {
+    "model": "gemini-3.5-flash-lite",
+    "answer_model": "gemini-3.5-flash-lite",
+    "fallback_model": "gemini-3.5-flash-lite",
+    "thinking_level": "low",
+    "fewshot_k": 0,
+    "max_repairs": 2,
+    "llm_cache": false
+  },
+  "question_count": 40,
+  "notes": []
+}

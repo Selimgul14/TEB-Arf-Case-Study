@@ -17,8 +17,11 @@ class Settings:
 
     # repr=False keeps the key out of tracebacks, logs and failed-assertion output.
     api_key: str | None = field(default=None, repr=False)
-    model: str = "gemini-helium"
+    # Not the stronger gemini-helium: its free tier allows 20 requests a day (WP-08), so a
+    # batch of more than 20 questions would change models halfway.
+    model: str = "gemini-3.5-flash-lite"
     answer_model: str = "gemini-3.5-flash-lite"
+    # Only matters when NL2SQL_MODEL names another model.
     fallback_model: str | None = "gemini-3.5-flash-lite"
     thinking_level: str | None = "low"
     min_call_interval_s: float = 4.0

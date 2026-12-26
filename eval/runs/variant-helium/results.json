@@ -1,0 +1,291 @@
+[
+  {
+    "id": "V5",
+    "question": "Elektronik kategorisinin (alt kategoriler dahil) 2025 cirosu ne kadar?",
+    "sql": "WITH RECURSIVE subtree(category_id) AS ( SELECT category_id FROM categories WHERE name = 'Elektronik' UNION ALL SELECT k.category_id FROM categories k JOIN subtree s ON k.parent_id = s.category_id ) SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled' AND strftime('%Y', o.order_ts, '+3 hours') = '2025' AND p.category_id IN (SELECT category_id FROM subtree)",
+    "rows": [
+      [
+        13701587.94
+      ]
+    ],
+    "answer": "Elektronik kategorisinin (alt kategoriler dahil) 2025 yılındaki cirosu 13.701.587,94 TL'dir."
+  },
+  {
+    "id": "V6",
+    "question": "2025 yılında aylara göre ciro nasıl dağıldı?",
+    "sql": "SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y', o.order_ts, '+3 hours') = '2025' GROUP BY ay ORDER BY ay",
+    "rows": [
+      [
+        "2025-01",
+        1057972.61
+      ],
+      [
+        "2025-02",
+        1244737.98
+      ],
+      [
+        "2025-03",
+        1094220.3
+      ],
+      [
+        "2025-04",
+        1701364.12
+      ],
+      [
+        "2025-05",
+        1581127.25
+      ],
+      [
+        "2025-06",
+        1314317.12
+      ],
+      [
+        "2025-07",
+        1310270.56
+      ],
+      [
+        "2025-08",
+        1188288.1
+      ],
+      [
+        "2025-09",
+        1734522.92
+      ],
+      [
+        "2025-10",
+        1364831.18
+      ],
+      [
+        "2025-11",
+        1103420.28
+      ],
+      [
+        "2025-12",
+        1457440.58
+      ]
+    ],
+    "answer": "2025 yılında aylara göre ciro dağılımı şu şekildedir: Ocak ayında 1.057.972,61 TL, Şubat ayında 1.244.737,98 TL, Mart ayında 1.094.220,30 TL, Nisan ayında 1.701.364,12 TL, Mayıs ayında 1.581.127,25 TL, Haziran ayında 1.314.317,12 TL, Temmuz ayında 1.310.270,56 TL, Ağustos ayında 1.188.288,10 TL, Eylül ayında 1.734.522,92 TL, Ekim ayında 1.364.831,18 TL, Kasım ayında 1.103.420,28 TL ve Aralık ayında 1.457.440,58 TL ciro elde edilmiştir."
+  },
+  {
+    "id": "E10",
+    "question": "En çok iade edilen kategori hangisi?",
+    "sql": "WITH RECURSIVE tree(category_id, root_name) AS (SELECT category_id, name FROM categories WHERE parent_id IS NULL UNION ALL SELECT k.category_id, t.root_name FROM categories k JOIN tree t ON k.parent_id = t.category_id) SELECT t.root_name AS kategori, SUM(r.quantity) AS iade_adedi FROM returns r JOIN order_items oi ON oi.order_item_id = r.order_item_id JOIN products p ON p.product_id = oi.product_id JOIN tree t ON t.category_id = p.category_id GROUP BY t.root_name ORDER BY iade_adedi DESC, kategori LIMIT 1",
+    "rows": [
+      [
+        "Elektronik",
+        292
+      ]
+    ],
+    "answer": "En çok iade edilen kategori 292 adet iade adedi ile Elektronik olmuştur. Varsayım: Kategori olarak ana kategoriler esas alınmış, alt kategoriler bunlara dahil edilmiştir. Varsayım: İade miktarı olarak iade edilen ürün adedi esas alınmıştır."
+  },
+  {
+    "id": "E11",
+    "question": "En çok satan 5 ürün hangileri?",
+    "sql": "SELECT p.name AS urun, SUM(oi.quantity) AS satilan_adet FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled' GROUP BY p.product_id, p.name ORDER BY satilan_adet DESC, urun LIMIT 5",
+    "rows": [
+      [
+        "Dayanıklı Telefon 1",
+        1064
+      ],
+      [
+        "Premium Akıllı Saat 2",
+        287
+      ],
+      [
+        "Hafif Telefon Aksesuarı 3",
+        254
+      ],
+      [
+        "Hafif Bilgisayar 4",
+        154
+      ],
+      [
+        "Premium Çanta 5",
+        148
+      ]
+    ],
+    "answer": "En çok satan 5 ürün Dayanıklı Telefon 1 (1064 adet), Premium Akıllı Saat 2 (287 adet), Hafif Telefon Aksesuarı 3 (254 adet), Hafif Bilgisayar 4 (154 adet) ve Premium Çanta 5 (148 adet) şeklindedir. Varsayım: En çok satan ürünler, iptal edilmeyen siparişlerdeki toplam satış adedine göre sıralanmıştır."
+  },
+  {
+    "id": "E12",
+    "question": "İade tutarı en yüksek 5 müşterimiz kim?",
+    "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS iade_tutari FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY iade_tutari DESC, c.full_name LIMIT 5",
+    "rows": [
+      [
+        1017,
+        "Umut Güneş",
+        71484.8
+      ],
+      [
+        1072,
+        "Barış Çınar",
+        55486.71
+      ],
+      [
+        1041,
+        "Işıl Işık",
+        52328.48
+      ],
+      [
+        1094,
+        "Barış Öztürk",
+        47429.09
+      ],
+      [
+        1083,
+        "Gökçe Duman",
+        46221.89
+      ]
+    ],
+    "answer": "İade tutarı en yüksek 5 müşterimiz 71.484,80 TL ile 1017 numaralı Umut Güneş, 55.486,71 TL ile 1072 numaralı Barış Çınar, 52.328,48 TL ile 1041 numaralı Işıl Işık, 47.429,09 TL ile 1094 numaralı Barış Öztürk ve 46.221,89 TL ile 1083 numaralı Gökçe Duman'dır. Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir."
+  },
+  {
+    "id": "E13",
+    "question": "Ciromuz şehirler arasında nasıl dağılıyor?",
+    "sql": "SELECT upper(substr(MAX(trim(c.city)), 1, 1)) || substr(MAX(trim(c.city)), 2) AS sehir, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN customers c ON c.customer_id = o.customer_id WHERE o.status <> 'cancelled' AND trim(c.city) <> '' GROUP BY replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(lower(trim(c.city)), 'İ', 'i'), 'ı', 'i'), 'Ş', 's'), 'ş', 's'), 'Ğ', 'g'), 'ğ', 'g'), 'Ü', 'u'), 'ü', 'u'), 'Ö', 'o'), 'ö', 'o'), 'Ç', 'c'), 'ç', 'c') ORDER BY ciro DESC, sehir",
+    "rows": [
+      [
+        "İstanbul",
+        3245892.58
+      ],
+      [
+        "Şanlıurfa",
+        3003512.26
+      ],
+      [
+        "İZMİR",
+        2901203.79
+      ],
+      [
+        "Iğdır",
+        1981306.81
+      ],
+      [
+        "Çorum",
+        1611242.81
+      ],
+      [
+        "Muğla",
+        1580212.1
+      ]
+    ],
+    "answer": "Ciromuzun şehirler arasındaki dağılımı şu şekildedir: İstanbul 3.245.892,58 TL, Şanlıurfa 3.003.512,26 TL, İZMİR 2.901.203,79 TL, Iğdır 1.981.306,81 TL, Çorum 1.611.242,81 TL ve Muğla 1.580.212,10 TL. Varsayım: Şehri kayıtlı olmayan müşterilerin siparişleri dahil edilmemiştir."
+  },
+  {
+    "id": "E14",
+    "question": "2025'te net ciro aydan aya nasıl değişti?",
+    "sql": "WITH refunds AS (SELECT order_item_id, SUM(refund_amount) AS refunded FROM returns GROUP BY order_item_id) SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount - COALESCE(rf.refunded, 0)), 2) AS net_ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id LEFT JOIN refunds rf ON rf.order_item_id = oi.order_item_id WHERE o.status <> 'cancelled' AND strftime('%Y', o.order_ts, '+3 hours') = '2025' GROUP BY ay ORDER BY ay",
+    "rows": [
+      [
+        "2025-01",
+        949479.74
+      ],
+      [
+        "2025-02",
+        1076997.19
+      ],
+      [
+        "2025-03",
+        889272.97
+      ],
+      [
+        "2025-04",
+        1536669.88
+      ],
+      [
+        "2025-05",
+        1439942.72
+      ],
+      [
+        "2025-06",
+        1082870.47
+      ],
+      [
+        "2025-07",
+        1172718.08
+      ],
+      [
+        "2025-08",
+        980049.55
+      ],
+      [
+        "2025-09",
+        1567703.78
+      ],
+      [
+        "2025-10",
+        1222924.13
+      ],
+      [
+        "2025-11",
+        1048525.31
+      ],
+      [
+        "2025-12",
+        1351205.81
+      ]
+    ],
+    "answer": "2025 yılı boyunca aydan aya net ciro şu şekildedir: Ocak ayında 949.479,74 TL, Şubat ayında 1.076.997,19 TL, Mart ayında 889.272,97 TL, Nisan ayında 1.536.669,88 TL, Mayıs ayında 1.439.942,72 TL, Haziran ayında 1.082.870,47 TL, Temmuz ayında 1.172.718,08 TL, Ağustos ayında 980.049,55 TL, Eylül ayında 1.567.703,78 TL, Ekim ayında 1.222.924,13 TL, Kasım ayında 1.048.525,31 TL ve Aralık ayında 1.351.205,81 TL olarak gerçekleşmiştir. Varsayım: İadeler, ait oldukları siparişin tarihine göre düşülmüştür."
+  },
+  {
+    "id": "E15",
+    "question": "2025'in son çeyreğinde ciro, ilk çeyreğe göre yüzde kaç değişti?",
+    "sql": "WITH quarters AS ( SELECT SUM(CASE WHEN strftime('%Y-%m', o.order_ts, '+3 hours') BETWEEN '2025-01' AND '2025-03' THEN oi.quantity * oi.unit_price - oi.discount_amount ELSE 0 END) AS q1_ciro, SUM(CASE WHEN strftime('%Y-%m', o.order_ts, '+3 hours') BETWEEN '2025-10' AND '2025-12' THEN oi.quantity * oi.unit_price - oi.discount_amount ELSE 0 END) AS q4_ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' ) SELECT ROUND(100.0 * (q4_ciro - q1_ciro) / q1_ciro, 2) AS yuzde_degisim FROM quarters",
+    "rows": [
+      [
+        15.57
+      ]
+    ],
+    "answer": "2025'in son çeyreğinde ciro, ilk çeyreğe göre yüzde 15,57 arttı."
+  },
+  {
+    "id": "E16",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "rows": [],
+    "answer": "Bu soruya uyan kayıt bulunamadı. Varsayım: Sipariş sayısına iptal edilen siparişler dahildir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir."
+  },
+  {
+    "id": "E17",
+    "question": "Geçen ay kaç sipariş verildi?",
+    "sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-12'",
+    "rows": [
+      [
+        72
+      ]
+    ],
+    "answer": "Aralık 2025'te 72 sipariş verildi. Varsayım: Geçen ay olarak Aralık 2025 esas alınmıştır. Varsayım: Sipariş sayısına iptal edilen siparişler dahildir."
+  },
+  {
+    "id": "E18",
+    "question": "Son 30 günde ne kadar ciro yaptık?",
+    "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND date(o.order_ts, '+3 hours') > date('2026-01-01', '-30 days')",
+    "rows": [
+      [
+        1394639.56
+      ]
+    ],
+    "answer": "Son 30 günde toplam 1.394.639,56 TL ciro yaptık. Varsayım: Veriler 1 Ocak 2026'ya kadar olduğu için son 30 gün, 3 Aralık 2025 – 1 Ocak 2026 dönemi olarak alınmıştır."
+  },
+  {
+    "id": "E19",
+    "question": "İade oranımız yüzde kaç?",
+    "sql": null,
+    "rows": null,
+    "answer": "Dil modeline şu anda ulaşılamıyor (kota veya bağlantı sorunu). Lütfen biraz sonra tekrar deneyin."
+  },
+  {
+    "id": "E20",
+    "question": "Bir günde en yüksek ciroya hangi tarihte ulaştık?",
+    "sql": null,
+    "rows": null,
+    "answer": "Dil modeline şu anda ulaşılamıyor (kota veya bağlantı sorunu). Lütfen biraz sonra tekrar deneyin."
+  },
+  {
+    "id": "E22",
+    "question": "Aralık 2025'te ciro, Kasım 2025'e göre yüzde kaç değişti?",
+    "sql": null,
+    "rows": null,
+    "answer": "Dil modeline şu anda ulaşılamıyor (kota veya bağlantı sorunu). Lütfen biraz sonra tekrar deneyin."
+  }
+]

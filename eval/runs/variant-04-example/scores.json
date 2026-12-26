@@ -1,0 +1,128 @@
+[
+  {
+    "id": "E16-1",
+    "level": "zor",
+    "tags": [
+      "names",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' AND c.is_deleted = 0 GROUP BY c.customer_id",
+    "expected_behavior": null,
+    "expected_rows": [],
+    "actual_rows": [],
+    "answer": "Bu soruya uyan kayıt bulunamadı. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir.",
+    "assumptions": [
+      "Sipariş sayılarına iptal edilen siparişler dahildir.",
+      "Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": true,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 1,
+    "input_tokens": 7130,
+    "output_tokens": 210,
+    "estimated_cost_usd": 0.002664,
+    "total_seconds": 3.018157499958761,
+    "llm_seconds": 3.0020446000853553,
+    "db_seconds": 0.0006102999905124307
+  },
+  {
+    "id": "E16-2",
+    "level": "zor",
+    "tags": [
+      "names",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' AND c.is_deleted = 0 GROUP BY c.customer_id",
+    "expected_behavior": null,
+    "expected_rows": [],
+    "actual_rows": [],
+    "answer": "Bu soruya uyan kayıt bulunamadı. Varsayım: Sipariş sayısına iptal edilen siparişler dahildir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir.",
+    "assumptions": [
+      "Sipariş sayısına iptal edilen siparişler dahildir.",
+      "Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": true,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 1,
+    "input_tokens": 7130,
+    "output_tokens": 211,
+    "estimated_cost_usd": 0.0026665,
+    "total_seconds": 3.212060699937865,
+    "llm_seconds": 2.21952699997928,
+    "db_seconds": 0.0002919000107795
+  },
+  {
+    "id": "E16-3",
+    "level": "zor",
+    "tags": [
+      "names",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' AND c.is_deleted = 0 GROUP BY c.customer_id",
+    "expected_behavior": null,
+    "expected_rows": [],
+    "actual_rows": [],
+    "answer": "Bu soruya uyan kayıt bulunamadı. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir.",
+    "assumptions": [
+      "Sipariş sayılarına iptal edilen siparişler dahildir.",
+      "Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": true,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 1,
+    "input_tokens": 7130,
+    "output_tokens": 557,
+    "estimated_cost_usd": 0.0035315,
+    "total_seconds": 4.463256899965927,
+    "llm_seconds": 2.6871405000565574,
+    "db_seconds": 0.00035390001721680164
+  }
+]

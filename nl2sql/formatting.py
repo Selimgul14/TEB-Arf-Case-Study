@@ -16,7 +16,7 @@ _FALLBACK_ROWS = 10
 
 
 def format_number_tr(value: object) -> str:
-    """Format one cell the Turkish way: 7658155.47 becomes 7.658.155,47."""
+    """Format one cell the Turkish way: 1234567.8 becomes 1.234.567,80."""
     if value is None:
         return ""
     if isinstance(value, float):

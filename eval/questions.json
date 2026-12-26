@@ -484,7 +484,7 @@
     ],
     "ordered": false,
     "requires_assumption": true,
-    "fewshot_pattern": false,
+    "fewshot_pattern": true,
     "note": "Two customers share this name on dev, so there is one row for each. One total for both would merge two people and is not accepted. The variant has nobody with this name, which tests the empty result. Recomputed in plain Python over the raw rows on the dev and variant databases."
   },
   {
@@ -574,6 +574,42 @@
     "requires_assumption": false,
     "fewshot_pattern": false,
     "note": "Recomputed in plain Python over the raw rows on the dev and variant databases. Accepted: the date alone. The day changes at 21:00 UTC, so grouping by the stored date gives another total."
+  },
+  {
+    "id": "E21",
+    "source": "own",
+    "level": "orta",
+    "tags": [
+      "timezone",
+      "ambiguity"
+    ],
+    "question": "Ocak ayında kaç sipariş verildi?",
+    "kind": "sql",
+    "gold_sql": "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01'",
+    "accepted_sql": [
+      "SELECT COUNT(*) AS siparis_sayisi FROM orders o WHERE strftime('%Y-%m', o.order_ts, '+3 hours') = '2025-01' AND o.status <> 'cancelled'"
+    ],
+    "ordered": false,
+    "requires_assumption": true,
+    "fewshot_pattern": true,
+    "note": "Added after dev-01, where E04 filtered on the month without the year and still got the right number. The variant has one order in January 2026, so there the same mistake gives 76 instead of 75. On dev it cannot show: 156 orders either way. Recomputed in plain Python over the raw rows on the dev and variant databases."
+  },
+  {
+    "id": "E22",
+    "source": "own",
+    "level": "zor",
+    "tags": [
+      "timezone",
+      "revenue",
+      "ratio"
+    ],
+    "question": "Aralık 2025'te ciro, Kasım 2025'e göre yüzde kaç değişti?",
+    "kind": "sql",
+    "gold_sql": "WITH ciro AS (SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS tutar FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' GROUP BY ay) SELECT ROUND(100.0 * (son.tutar - ilk.tutar) / ilk.tutar, 2) AS degisim_yuzdesi FROM ciro son, ciro ilk WHERE son.ay = '2025-12' AND ilk.ay = '2025-11'",
+    "ordered": false,
+    "requires_assumption": false,
+    "fewshot_pattern": false,
+    "note": "Added after dev-06-full: E15 is a rise on both databases, so nothing showed how a fall is worded. This one is a fall on dev and a rise on the variant. The score only checks the number; the sentence has to be read. Recomputed in plain Python over the raw rows on the dev and variant databases."
   },
   {
     "id": "B01",

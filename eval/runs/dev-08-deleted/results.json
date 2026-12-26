@@ -1,0 +1,134 @@
+[
+  {
+    "id": "V4-1",
+    "question": "Hiç sipariş vermemiş kaç müşterimiz var?",
+    "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+    "rows": [
+      [
+        88
+      ]
+    ],
+    "answer": "Hiç sipariş vermemiş 88 müşterimiz var. Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir."
+  },
+  {
+    "id": "E12-1",
+    "question": "İade tutarı en yüksek 5 müşterimiz kim?",
+    "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS toplam_iade FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY toplam_iade DESC, c.full_name LIMIT 5",
+    "rows": [
+      [
+        326,
+        "Buse Kılıç",
+        38749.99
+      ],
+      [
+        149,
+        "Aslı Kurt",
+        29343.44
+      ],
+      [
+        421,
+        "Esra Koç",
+        21347.41
+      ],
+      [
+        226,
+        "Buse Öztürk",
+        15682.28
+      ],
+      [
+        106,
+        "Zeynep Çetin",
+        15372.11
+      ]
+    ],
+    "answer": "İade tutarı en yüksek 5 müşterimiz Buse Kılıç (38.749,99 TL), Aslı Kurt (29.343,44 TL), Esra Koç (21.347,41 TL), Buse Öztürk (15.682,28 TL) ve Zeynep Çetin'dir (15.372,11 TL). Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir."
+  },
+  {
+    "id": "V4-2",
+    "question": "Hiç sipariş vermemiş kaç müşterimiz var?",
+    "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+    "rows": [
+      [
+        88
+      ]
+    ],
+    "answer": "Hiç sipariş vermemiş 88 müşterimiz bulunmaktadır. Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir."
+  },
+  {
+    "id": "E12-2",
+    "question": "İade tutarı en yüksek 5 müşterimiz kim?",
+    "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS iade_tutari FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY iade_tutari DESC, c.full_name LIMIT 5",
+    "rows": [
+      [
+        326,
+        "Buse Kılıç",
+        38749.99
+      ],
+      [
+        149,
+        "Aslı Kurt",
+        29343.44
+      ],
+      [
+        421,
+        "Esra Koç",
+        21347.41
+      ],
+      [
+        226,
+        "Buse Öztürk",
+        15682.28
+      ],
+      [
+        106,
+        "Zeynep Çetin",
+        15372.11
+      ]
+    ],
+    "answer": "İade tutarı en yüksek 5 müşterimiz Buse Kılıç (38.749,99 TL), Aslı Kurt (29.343,44 TL), Esra Koç (21.347,41 TL), Buse Öztürk (15.682,28 TL) ve Zeynep Çetin (15.372,11 TL)'dir. Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir."
+  },
+  {
+    "id": "V4-3",
+    "question": "Hiç sipariş vermemiş kaç müşterimiz var?",
+    "sql": "SELECT COUNT(*) AS musteri_sayisi FROM customers c WHERE c.is_deleted = 0 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)",
+    "rows": [
+      [
+        88
+      ]
+    ],
+    "answer": "Hiç sipariş vermemiş 88 müşterimiz var. Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir."
+  },
+  {
+    "id": "E12-3",
+    "question": "İade tutarı en yüksek 5 müşterimiz kim?",
+    "sql": "SELECT c.customer_id, c.full_name, ROUND(SUM(r.refund_amount), 2) AS toplam_iade FROM customers c JOIN orders o ON o.customer_id = c.customer_id JOIN order_items oi ON oi.order_id = o.order_id JOIN returns r ON r.order_item_id = oi.order_item_id WHERE c.is_deleted = 0 GROUP BY c.customer_id, c.full_name ORDER BY toplam_iade DESC, c.full_name LIMIT 5",
+    "rows": [
+      [
+        326,
+        "Buse Kılıç",
+        38749.99
+      ],
+      [
+        149,
+        "Aslı Kurt",
+        29343.44
+      ],
+      [
+        421,
+        "Esra Koç",
+        21347.41
+      ],
+      [
+        226,
+        "Buse Öztürk",
+        15682.28
+      ],
+      [
+        106,
+        "Zeynep Çetin",
+        15372.11
+      ]
+    ],
+    "answer": "İade tutarı en yüksek 5 müşterimiz Buse Kılıç (38.749,99 TL), Aslı Kurt (29.343,44 TL), Esra Koç (21.347,41 TL), Buse Öztürk (15.682,28 TL) ve Zeynep Çetin (15.372,11 TL)'dir. Varsayım: Hesabını silmiş müşteriler dahil edilmemiştir."
+  }
+]

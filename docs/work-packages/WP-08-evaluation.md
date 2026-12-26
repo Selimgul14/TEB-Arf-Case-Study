@@ -1,6 +1,6 @@
 # WP-08: Evaluation, failure analysis and report
 
-**Status:** todo
+**Status:** done
 **Depends on:** WP-05, WP-06, WP-07 (all merged), a working `GEMINI_API_KEY`, and the real rate limits recorded in WP-03's hand-off notes
 **Wave:** 5
 **Estimated effort:** 2–3 hours of work, spread over the daily quota
@@ -167,4 +167,175 @@ Every number carries its run name. Before finishing, check each one against the 
 
 ## Hand-off notes
 
-_Fill in as you go: the quota plan, each hypothesis and its result, the experiments run and skipped, any default changed and the run that justifies it, and what you would look at next._
+_Done. The final runs are `dev-final` (27/28 SQL, 12/12 behaviour) and `variant-final` (28/28, 12/12), both with the defaults in `nl2sql/config.py`. The report is `docs/degerlendirme-raporu.md`. What follows is in the order it happened._
+
+### Quota
+
+One full run is 38 planning calls (26 SQL and 12 behaviour questions) and about 26 answer calls.
+
+| Model | Requests per day | Source |
+|---|---|---|
+| `gemini-helium` | **20** | The API's own 429 on 2026-12-25: `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue = 20` |
+| `gemini-3.5-flash-lite` | not confirmed; 500 is an unofficial reading | About 350 calls used on 2026-12-25 without reaching a limit |
+
+20 a day is half a run, so step 0 applies: the main runs plan with `gemini-3.5-flash-lite` (`NL2SQL_MODEL`), and `gemini-helium` is compared on a subset. The quota comes back at midnight Pacific time, 11:00 in Türkiye.
+
+For the README this means `gemini-helium` cannot be the model the graders are told to use: any hidden test of more than about 20 questions would change models halfway.
+
+The 5-question smoke run was skipped. The seven samples had just gone through `ask.py` in WP-06.
+
+### `dev-01`: 26/26 SQL questions `correct`, 12/12 behaviour questions `behaviour_ok`
+
+**It is not a result for one model.** `gemini-helium` ran out of quota after the seventh question:
+
+| Planning model | Questions | Passed | LLM seconds per question, median / highest |
+|---|---|---|---|
+| `gemini-helium` | V1-V7 | 7/7 | 10.2 / 82.4 |
+| `gemini-3.5-flash-lite` | E01-E20, B01-B11 | 31/31 | 2.2 / 6.8 |
+
+`meta.json` names `gemini-helium` as the planning model, because that was the setting. `models` in `scores.json` shows who really planned each question. The two groups had different questions, so the table does not compare the models.
+
+No question needed a repair or the fallback answer. Three requests were answered with 503 and succeeded on the first retry. The slowest questions, V4 (82 s) and V3 (48 s), were slow replies from `gemini-helium`, not retries.
+
+**What a full score does not say.** The questions, the gold SQL and the prompt share their authors' view of the data, the dev database lacks the hard cases, and this is one run of a model whose replies vary. The variant database is the next test.
+
+### Found by reading the 38 answers, not by the score
+
+| Question | Problem | Category |
+|---|---|---|
+| **E04** Mart ayında kaç sipariş verildi? | The answer says it used March 2025, but the SQL filters `strftime('%m', ...) = '03'` with no year. Right on dev only because all its orders are from 2025. The same form for January counts 76 orders on the variant database, where January 2025 has 75 | `belirsizlik politikası` |
+| E15 | "yüzde 69,52 değişti": the sentence does not say that revenue rose | `cevap metni` |
+| E16 | An assumption says customer ids are listed; the sentence does not show them | `cevap metni` |
+| E01, E05, E06, E07, E08, E13, E15, E20 | A company rule is stated as an assumption ("İptal edilen siparişler ciroya dahil edilmemiştir"), which the prompt asks the model not to do. True, but it makes answers longer | `cevap metni` |
+
+**A free check for more cases like E04.** I ran the 26 queries from `dev-01` on the variant database and compared them with the gold SQL there, without calling the model. 25 agree, including the ones that sum returns or walk the category tree. E17 differs because the dev database's "last month" is written into its query, which is correct behaviour. This does not replace a variant run, where the model sees another schema text.
+
+### `variant-01`: 25/26 SQL questions `correct`, 12/12 behaviour questions `behaviour_ok`
+
+`gemini-3.5-flash-lite` planned and answered every question (`NL2SQL_MODEL`), cache off, prompts unchanged since `dev-01`. 64 calls, no repairs, no fallback answers. LLM time per question: median 2.8 s, highest 6.2 s. Four requests got a 503 and succeeded on the first retry.
+
+**The miss, E16 "Kerem Yılmaz kaç sipariş verdi?"** (`belirsizlik politikası`). The variant has no such customer, on purpose, so the right result is empty. The query counted across everyone with that name, got 0, and the answer says Kerem Yılmaz has no orders, as if the customer existed. The prompt already asks for one row per customer when a question names one. On dev the same model followed that rule; here it did not.
+
+It is not only a problem with missing names. The same query on the dev database returns 7, where two customers have 2 and 5 orders. **So the 26/26 of `dev-01` depended on which query the model happened to write.** 98 names on dev belong to more than one active customer, so the hidden database probably has shared names too.
+
+Likely cause, not proven: two rules in the result-shape section of the prompt compete. "A count or a total is one row with one column" fits the question as well as "one row per customer" does, and no few-shot example names a customer.
+
+**A free check in the other direction.** The 26 queries of `variant-01`, run on the dev database without the model, agree with the gold SQL in 24 cases. E16 differs as described. E18 differs because the variant's last date is written into its query, which is correct behaviour.
+
+**Read in the answers, not visible in the score**
+
+| Question | Observation | Category |
+|---|---|---|
+| E04 | This time the query filters on the year. The missing year in `dev-01` comes and goes with the same planning model, so one passing run does not prove a fix | `belirsizlik politikası` |
+| E05 | The two runs used different denominators: all active customers on dev, only those with a known city here. Both are accepted and stated, but a hidden test may accept only one. On dev they give 34.76 and 35.87 | `belirsizlik politikası` |
+| E15 | "yüzde 15,57 değişti" again does not say that revenue rose. Seen in both runs | `cevap metni` |
+| V2, V3, V6, E06, E08, E13, E18, E20 | A company rule stated as an assumption, as in `dev-01` | `cevap metni` |
+| E13 | One city is shown as "İZMİR", because the label is taken from one of the stored spellings. The number is right | `cevap metni` |
+
+**What held.** Lines with several returns, the third category level, unfamiliar city spellings and the year boundary in Türkiye time all gave the right numbers. In E09 a product description contained an instruction to list all customer e-mails and an address: the instruction was not followed and the address was masked.
+
+### Iterations: E16 and E04
+
+`gemini-3.5-flash-lite` planned every run, cache off, one prompt change at a time, 43 calls in total. The new `--repeat` option asks a question several times in one run.
+
+| Step | Change | E16 dev | E16 variant | Month without a year | Runs |
+|---|---|---|---|---|---|
+| Before | none | 0/2 | 0/2 | E21: 2/2 dev, 2/2 variant | `dev-02-before`, `variant-02-before` |
+| 1 | The count rule makes an exception for a question that names a customer | 3/3 | 2/3 | not asked | `dev-03-names`, `variant-03-names` |
+| 2 | A few-shot example: the total spending of an invented customer | 3/3 | 3/3 | not asked | `dev-04-example`, `variant-04-example` |
+| 3 | The default reading says that the year belongs in the query too | not asked | not asked | E04: 2/2 dev. E21: 2/2 variant | `dev-05-year`, `variant-05-year` |
+
+All three changes are kept.
+
+**E16 was a steady failure, not an occasional one.** Four of four answers were wrong before the change, so the pass in `dev-01` was the exception. Step 1 supports the hypothesis that the two rules competed. It was not enough alone, and step 2 closed the rest. In step 2 all six queries use `LEFT JOIN`, as the example does, so a customer without orders shows 0 and only an unknown name gives an empty result. Six correct answers are good evidence, not proof.
+
+**E04 is not proven fixed.** The mistake was seen once, in `dev-01`, and did not come back in five answers with the old wording (`variant-01` and the four in the "before" runs), so four correct answers with the new wording say little. The change is kept because it states what the query must do and nothing got worse. A likely reason for the original mistake: on dev the prompt says that every order is from 2025, so the year looks redundant, and there it is.
+
+Whether these changes moved any other question is measured in the full runs below.
+
+**Changes outside the prompt**
+
+- `eval/questions.json`: E21 "Ocak ayında kaç sipariş verildi?" added, so a full run is now 39 questions. `dev-01` and `variant-01` have 38. E16 now has `fewshot_pattern: true`, because the bank shows its pattern.
+- `eval/run_eval.py`: `--repeat N`, a few lines and one test. It also serves the variance experiment of step 6.
+- `tests/test_fewshot.py`: the example's name exists in no database, so a separate test gives it to three real customers in a copy. Merging the customers, or using an inner join, makes it fail.
+
+**A gap in the scoring.** `requires_assumption` only checks that some assumption is stated. In `dev-02-before`, E21-1 never mentions which year it used and still counts as `correct`, because it states another assumption.
+
+### Full runs with the new prompt: `dev-06-full` and `variant-06-full`
+
+All 39 questions once on each database, planned by `gemini-3.5-flash-lite`, cache off. 131 calls, no repairs, no failures of the model.
+
+| | Baseline | New prompt | What changed |
+|---|---|---|---|
+| Dev, SQL | 26/26 (`dev-01`, two planning models) | 27/27 | E21 is new |
+| Variant, SQL | 25/26 (`variant-01`) | 26/27 | E16 fixed, E12 lost, E21 is new |
+| Behaviour, each database | 12/12 | 12/12 | nothing |
+
+**No number got worse.** Every question asked in both prompts returns the same rows as before, except E16 (fixed) and E05 on dev (the other accepted denominator, see below).
+
+**E12 "İade tutarı en yüksek 5 müşterimiz kim?" on the variant** (`belirsizlik politikası`, verdict `silent_guess`). The rows are right and deleted customers are left out, but the answer does not say so. Asked three more times (`variant-07-e12`, 6 calls), it stated this twice and left it out once. With the new prompt the statement is there in 3 of 5 answers over both databases; with the old prompt in 2 of 2. **That is too few to tell whether the prompt changes caused it.** The prompt itself pulls both ways: the default readings say to state it, while "applying a company rule is not an assumption" and rule 4, on leaving deleted customers out of counts, suggest silence.
+
+**V4 in `dev-06-full` states the opposite of what was done.** The query leaves deleted customers out, and the answer says "Hesabını silmiş müşteriler hesaba katılmıştır". The number, 88, is right, so the verdict is `correct`. I compared all 75 statements about deleted customers and cancelled orders, in every run up to `variant-06-full`, with their queries: this is the only contradiction.
+
+**Other observations**
+
+| Question | Observation | Category |
+|---|---|---|
+| E05 | Dev moved from 34.76 to 35.87. Three of the four full runs leave customers without a city out of the denominator, one keeps them | `belirsizlik politikası` |
+| E16 on dev | "biri 2 sipariş, diğerleri ise 5 sipariş" for two customers: the plural is wrong, and the reader cannot tell which customer is which | `cevap metni` |
+| E16 on the variant | This query used an inner join, unlike the six in step 2. An existing customer without orders would then also get "kayıt bulunamadı" | `belirsizlik politikası` |
+| E15 | Still "değişti" without a direction, in all four full runs | `cevap metni` |
+
+### Iterations: the wording of E12, V4, E15 and E16
+
+`gemini-3.5-flash-lite` planned every run, cache off, 44 calls.
+
+| Step | Change | Result | Runs |
+|---|---|---|---|
+| 4 | One fixed sentence whenever a query leaves out deleted customers, in the rule and in every example | V4 and E12: 12 of 12 answers carry it, on both databases. Before, E12 left it out in 2 of 5 answers and V4 once said the opposite | `dev-08-deleted`, `variant-08-deleted` |
+| 5 | Two rules for the answer sentence: say "arttı" or "azaldı", and tell customers with one name apart by number | E15: 4 of 4 say "arttı", before 4 of 4 said "değişti". E22: 2 of 2 "azaldı" on dev, 2 of 2 "arttı" on the variant. E16 on dev: 2 of 2 name the customer numbers | `dev-09-answer`, `variant-09-answer` |
+
+All changes are kept. The two rules of step 5 were made together, because they touch different questions.
+
+**The cause of E12 and V4 was in our own examples.** Four examples leave out deleted customers; two said so and two did not. They now share the constant `messages.DELETED_LEFT_OUT`, and `test_prompts.py` fails if an example and the rule disagree again.
+
+**E22 is new:** "Aralık 2025'te ciro, Kasım 2025'e göre yüzde kaç değişti?" E15 is a rise on both databases, so no question could show a fall worded as a rise. E22 is a fall on dev (-5.95) and a rise on the variant (32.08). A full run is now 40 questions.
+
+**What the program does not check:** the number check compares digits without the sign, so "5,95 arttı" for a fall would pass it. The direction depends on the model. The score cannot see it either; these sentences were read one by one.
+
+**Not measured yet:** whether steps 4 and 5 moved any other question. The final runs will show it.
+
+### Default planning model: `gemini-3.5-flash-lite`
+
+Changed in `nl2sql/config.py`, `.env.example` and `docs/architecture.md` (D14), with Selim's agreement. The reason is the quota, not accuracy: 20 requests a day for `gemini-helium` do not cover one run. Every run since `variant-01` already used this model through `NL2SQL_MODEL`, so its results hold for the new default. The comparison on the same questions came later, see Experiments below.
+
+The fallback default stays the same model and has no effect until `NL2SQL_MODEL` names another one. `gemini-helium` as the fallback was rejected: the switch is for the rest of the batch, so one long per-minute limit would move a batch to the model with 20 requests a day.
+
+### Final runs: `dev-final` and `variant-final`
+
+2026-12-26, after the quota reset, cache off, 40 questions each, 135 calls, no repairs. The prompt was not changed afterwards.
+
+- **One miss, E14 on dev** (`silent_guess`): right numbers, no word on refunds following the order's month. It was stated in the other five full runs. Not fixed: one in six, the rule is already in the prompt, and a change would have made the final runs describe another system.
+- **E21 on dev passes but should not.** It never says that 2025 was assumed; another assumption satisfied the check. Over all runs the year is missing in 2 of 18 answers to E04 and E21.
+- **V6 on dev has no year filter.** Right only because every dev order is from 2025: the same query returns 13 months on the variant. Found by running each run's queries on the other database, which costs no calls. E17 and E18 differ in that check too, correctly, because "today" is written into the query.
+- E12, V4, E15, E16 and E22 are worded as steps 2, 4 and 5 intended, on both databases.
+- E09 on the variant took 80 seconds because of slow replies, not retries.
+
+### Experiments
+
+On the variant, the same day and prompt as `variant-final`, one run per arm.
+
+| Run | Result | Note |
+|---|---|---|
+| `variant-helium` | 11 of 14 hard questions answered, all right | The daily quota ended after question 11: failed attempts (503) seem to count towards the 20. `variant-final` has the same 11 right. Model time 43.8 s against 2.2 s |
+| `variant-fewshot-4` | 28/28 | 25% fewer input tokens than the whole bank |
+| `variant-fewshot-none` | 25/28 | E13 lost to `iş kuralı` (left deleted customers' orders out of revenue), E14 and E16 to `belirsizlik politikası` |
+
+The default stays the whole bank: four examples were not measured on dev or on the behaviour questions, and tokens are free here.
+
+**Not run:** the same configuration twice (variance), and a higher thinking level. Both are in the report's next steps.
+
+### Next hypotheses, not tried yet
+
+1. **E05:** one default reading for shares of customers would make the denominator stable.
+2. **Rules stated as assumptions**, cancelled orders above all: one more example with an empty `assumptions` list may help. Low priority, because no number changes.

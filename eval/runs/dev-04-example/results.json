@@ -1,0 +1,56 @@
+[
+  {
+    "id": "E16-1",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "answer": "Sistemde Kerem Yılmaz adındaki müşterilerden 1 numaralı müşteri 2 sipariş, 292 numaralı müşteri ise 5 sipariş vermiştir. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir."
+  },
+  {
+    "id": "E16-2",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "answer": "Kerem Yılmaz isimli müşterilerden biri 2 sipariş, diğer Kerem Yılmaz ise 5 sipariş vermiştir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir."
+  },
+  {
+    "id": "E16-3",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "answer": "Sorgulanan verilere göre, Kerem Yılmaz adlı müşterilerden biri 2 sipariş, diğer Kerem Yılmaz ise 5 sipariş vermiştir. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir."
+  }
+]

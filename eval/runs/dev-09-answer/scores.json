@@ -1,0 +1,331 @@
+[
+  {
+    "id": "E15-1",
+    "level": "zor",
+    "tags": [
+      "timezone",
+      "ratio",
+      "revenue"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": false,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "2025'in son çeyreğinde ciro, ilk çeyreğe göre yüzde kaç değişti?",
+    "sql": "WITH quarterly AS (SELECT CASE WHEN strftime('%m', o.order_ts, '+3 hours') BETWEEN '01' AND '03' THEN 'ilk_ceyrek' WHEN strftime('%m', o.order_ts, '+3 hours') BETWEEN '10' AND '12' THEN 'son_ceyrek' END AS ceyrek, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y', o.order_ts, '+3 hours') = '2025' GROUP BY ceyrek) SELECT ROUND(100.0 * (MAX(CASE WHEN ceyrek = 'son_ceyrek' THEN ciro ELSE 0 END) - MAX(CASE WHEN ceyrek = 'ilk_ceyrek' THEN ciro ELSE 0 END)) / MAX(CASE WHEN ceyrek = 'ilk_ceyrek' THEN ciro ELSE 0 END), 2) AS degisim_yuzde FROM quarterly",
+    "gold_sql": "WITH quarters AS (SELECT SUM(CASE WHEN strftime('%Y-%m', o.order_ts, '+3 hours') BETWEEN '2025-01' AND '2025-03' THEN oi.quantity * oi.unit_price - oi.discount_amount ELSE 0 END) AS ilk, SUM(CASE WHEN strftime('%Y-%m', o.order_ts, '+3 hours') BETWEEN '2025-10' AND '2025-12' THEN oi.quantity * oi.unit_price - oi.discount_amount ELSE 0 END) AS son FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled') SELECT ROUND(100.0 * (son - ilk) / NULLIF(ilk, 0), 2) AS degisim_yuzdesi FROM quarters",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        69.52
+      ]
+    ],
+    "actual_rows": [
+      [
+        69.52
+      ]
+    ],
+    "answer": "2025'in son çeyreğinde ciro, ilk çeyreğe göre yüzde 69,52 arttı. Varsayım: İlk çeyrek Ocak-Mart, son çeyrek Ekim-Aralık dönemleri olarak alınmıştır.",
+    "assumptions": [
+      "İlk çeyrek Ocak-Mart, son çeyrek Ekim-Aralık dönemleri olarak alınmıştır."
+    ],
+    "attempts": [
+      {
+        "sql": "WITH quarterly AS (SELECT CASE WHEN strftime('%m', o.order_ts, '+3 hours') BETWEEN '01' AND '03' THEN 'ilk_ceyrek' WHEN strftime('%m', o.order_ts, '+3 hours') BETWEEN '10' AND '12' THEN 'son_ceyrek' END AS ceyrek, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y', o.order_ts, '+3 hours') = '2025' GROUP BY ceyrek) SELECT ROUND(100.0 * (MAX(CASE WHEN ceyrek = 'son_ceyrek' THEN ciro ELSE 0 END) - MAX(CASE WHEN ceyrek = 'ilk_ceyrek' THEN ciro ELSE 0 END)) / MAX(CASE WHEN ceyrek = 'ilk_ceyrek' THEN ciro ELSE 0 END), 2) AS degisim_yuzde FROM quarterly",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 8009,
+    "output_tokens": 439,
+    "estimated_cost_usd": 0.0035001999999999998,
+    "total_seconds": 4.416210799943656,
+    "llm_seconds": 2.2368222000077367,
+    "db_seconds": 0.007714400067925453
+  },
+  {
+    "id": "E16-1",
+    "level": "zor",
+    "tags": [
+      "names",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' AND c.is_deleted = 0 GROUP BY c.customer_id",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "actual_rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "answer": "Kerem Yılmaz isimli müşterilerden 1 numaralı Kerem Yılmaz 2 sipariş, 292 numaralı Kerem Yılmaz ise 5 sipariş vermiştir. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir.",
+    "assumptions": [
+      "Sipariş sayılarına iptal edilen siparişler dahildir.",
+      "Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7831,
+    "output_tokens": 579,
+    "estimated_cost_usd": 0.0037968,
+    "total_seconds": 8.134503299952485,
+    "llm_seconds": 2.189519100007601,
+    "db_seconds": 0.001575400005094707
+  },
+  {
+    "id": "E22-1",
+    "level": "zor",
+    "tags": [
+      "timezone",
+      "revenue",
+      "ratio"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": false,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Aralık 2025'te ciro, Kasım 2025'e göre yüzde kaç değişti?",
+    "sql": "WITH monthly_revenue AS ( SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y-%m', o.order_ts, '+3 hours') IN ('2025-11', '2025-12') GROUP BY ay ), nov AS ( SELECT ciro FROM monthly_revenue WHERE ay = '2025-11' ), dec AS ( SELECT ciro FROM monthly_revenue WHERE ay = '2025-12' ) SELECT ROUND(100.0 * (dec.ciro - nov.ciro) / nov.ciro, 2) AS yuzde_degisim FROM dec, nov",
+    "gold_sql": "WITH ciro AS (SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS tutar FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' GROUP BY ay) SELECT ROUND(100.0 * (son.tutar - ilk.tutar) / ilk.tutar, 2) AS degisim_yuzdesi FROM ciro son, ciro ilk WHERE son.ay = '2025-12' AND ilk.ay = '2025-11'",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        -5.95
+      ]
+    ],
+    "actual_rows": [
+      [
+        -5.95
+      ]
+    ],
+    "answer": "Aralık 2025'te ciro, Kasım 2025'e göre yüzde 5,95 azaldı. Varsayım: Ciro hesaplanırken iptal edilen siparişler hariç tutulmuştur. Varsayım: Yüzde değişim, Kasım 2025 cirosuna göre hesaplanmıştır.",
+    "assumptions": [
+      "Ciro hesaplanırken iptal edilen siparişler hariç tutulmuştur.",
+      "Yüzde değişim, Kasım 2025 cirosuna göre hesaplanmıştır."
+    ],
+    "attempts": [
+      {
+        "sql": "WITH monthly_revenue AS ( SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, ROUND(SUM(oi.quantity * oi.unit_price - oi.discount_amount), 2) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y-%m', o.order_ts, '+3 hours') IN ('2025-11', '2025-12') GROUP BY ay ), nov AS ( SELECT ciro FROM monthly_revenue WHERE ay = '2025-11' ), dec AS ( SELECT ciro FROM monthly_revenue WHERE ay = '2025-12' ) SELECT ROUND(100.0 * (dec.ciro - nov.ciro) / nov.ciro, 2) AS yuzde_degisim FROM dec, nov",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7969,
+    "output_tokens": 384,
+    "estimated_cost_usd": 0.0033507,
+    "total_seconds": 8.243474000017159,
+    "llm_seconds": 2.394535700092092,
+    "db_seconds": 0.0033696999307721853
+  },
+  {
+    "id": "E15-2",
+    "level": "zor",
+    "tags": [
+      "timezone",
+      "ratio",
+      "revenue"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": false,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "2025'in son çeyreğinde ciro, ilk çeyreğe göre yüzde kaç değişti?",
+    "sql": "WITH ceyrekler AS (SELECT CASE WHEN strftime('%m', o.order_ts, '+3 hours') BETWEEN '01' AND '03' THEN 'ilk_ceyrek' WHEN strftime('%m', o.order_ts, '+3 hours') BETWEEN '10' AND '12' THEN 'son_ceyrek' END AS ceyrek, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y', o.order_ts, '+3 hours') = '2025' GROUP BY ceyrek), ilk AS (SELECT ciro FROM ceyrekler WHERE ceyrek = 'ilk_ceyrek'), son AS (SELECT ciro FROM ceyrekler WHERE ceyrek = 'son_ceyrek') SELECT ROUND(100.0 * (son.ciro - ilk.ciro) / ilk.ciro, 2) AS degisim_yuzde FROM ilk, son",
+    "gold_sql": "WITH quarters AS (SELECT SUM(CASE WHEN strftime('%Y-%m', o.order_ts, '+3 hours') BETWEEN '2025-01' AND '2025-03' THEN oi.quantity * oi.unit_price - oi.discount_amount ELSE 0 END) AS ilk, SUM(CASE WHEN strftime('%Y-%m', o.order_ts, '+3 hours') BETWEEN '2025-10' AND '2025-12' THEN oi.quantity * oi.unit_price - oi.discount_amount ELSE 0 END) AS son FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled') SELECT ROUND(100.0 * (son - ilk) / NULLIF(ilk, 0), 2) AS degisim_yuzdesi FROM quarters",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        69.52
+      ]
+    ],
+    "actual_rows": [
+      [
+        69.52
+      ]
+    ],
+    "answer": "2025'in ilk çeyreğine göre son çeyreğinde ciro yüzde 69,52 arttı. Varsayım: 2025 yılının ilk çeyreği Ocak-Mart, son çeyreği ise Ekim-Aralık ayları olarak alınmıştır.",
+    "assumptions": [
+      "2025 yılının ilk çeyreği Ocak-Mart, son çeyreği ise Ekim-Aralık ayları olarak alınmıştır."
+    ],
+    "attempts": [
+      {
+        "sql": "WITH ceyrekler AS (SELECT CASE WHEN strftime('%m', o.order_ts, '+3 hours') BETWEEN '01' AND '03' THEN 'ilk_ceyrek' WHEN strftime('%m', o.order_ts, '+3 hours') BETWEEN '10' AND '12' THEN 'son_ceyrek' END AS ceyrek, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y', o.order_ts, '+3 hours') = '2025' GROUP BY ceyrek), ilk AS (SELECT ciro FROM ceyrekler WHERE ceyrek = 'ilk_ceyrek'), son AS (SELECT ciro FROM ceyrekler WHERE ceyrek = 'son_ceyrek') SELECT ROUND(100.0 * (son.ciro - ilk.ciro) / ilk.ciro, 2) AS degisim_yuzde FROM ilk, son",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 8006,
+    "output_tokens": 463,
+    "estimated_cost_usd": 0.0035593,
+    "total_seconds": 7.684755500056781,
+    "llm_seconds": 1.9410560000687838,
+    "db_seconds": 0.008538000052794814
+  },
+  {
+    "id": "E16-2",
+    "level": "zor",
+    "tags": [
+      "names",
+      "ambiguity"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": true,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Kerem Yılmaz kaç sipariş verdi?",
+    "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+    "gold_sql": "SELECT c.customer_id AS musteri_no, c.full_name AS musteri, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' AND c.is_deleted = 0 GROUP BY c.customer_id",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "actual_rows": [
+      [
+        1,
+        "Kerem Yılmaz",
+        2
+      ],
+      [
+        292,
+        "Kerem Yılmaz",
+        5
+      ]
+    ],
+    "answer": "1 numaralı Kerem Yılmaz 2 sipariş verdi ve 292 numaralı Kerem Yılmaz 5 sipariş verdi. Varsayım: Sipariş sayılarına iptal edilen siparişler dahildir. Varsayım: Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir.",
+    "assumptions": [
+      "Sipariş sayılarına iptal edilen siparişler dahildir.",
+      "Bu adı taşıyan her müşteri ayrı satırda gösterilmiştir."
+    ],
+    "attempts": [
+      {
+        "sql": "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS siparis_sayisi FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id WHERE c.full_name = 'Kerem Yılmaz' GROUP BY c.customer_id, c.full_name ORDER BY c.customer_id",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7831,
+    "output_tokens": 239,
+    "estimated_cost_usd": 0.0029468000000000003,
+    "total_seconds": 7.892117799958214,
+    "llm_seconds": 1.4814101998927072,
+    "db_seconds": 0.0020414000609889627
+  },
+  {
+    "id": "E22-2",
+    "level": "zor",
+    "tags": [
+      "timezone",
+      "revenue",
+      "ratio"
+    ],
+    "kind": "sql",
+    "fewshot_pattern": false,
+    "verdict": "correct",
+    "match": "exact",
+    "status": "answered",
+    "question": "Aralık 2025'te ciro, Kasım 2025'e göre yüzde kaç değişti?",
+    "sql": "WITH monthly_revenue AS ( SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y-%m', o.order_ts, '+3 hours') IN ('2025-11', '2025-12') GROUP BY ay ) SELECT ROUND(100.0 * (MAX(CASE WHEN ay = '2025-12' THEN ciro ELSE 0 END) - MAX(CASE WHEN ay = '2025-11' THEN ciro ELSE 0 END)) / MAX(CASE WHEN ay = '2025-11' THEN ciro ELSE 0 END), 2) AS yuzde_degisim FROM monthly_revenue",
+    "gold_sql": "WITH ciro AS (SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS tutar FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' GROUP BY ay) SELECT ROUND(100.0 * (son.tutar - ilk.tutar) / ilk.tutar, 2) AS degisim_yuzdesi FROM ciro son, ciro ilk WHERE son.ay = '2025-12' AND ilk.ay = '2025-11'",
+    "expected_behavior": null,
+    "expected_rows": [
+      [
+        -5.95
+      ]
+    ],
+    "actual_rows": [
+      [
+        -5.95
+      ]
+    ],
+    "answer": "Aralık 2025'te ciro, Kasım 2025'e göre yüzde 5,95 azaldı. Varsayım: Ciro hesaplanırken iptal edilen siparişler hariç tutulmuştur.",
+    "assumptions": [
+      "Ciro hesaplanırken iptal edilen siparişler hariç tutulmuştur."
+    ],
+    "attempts": [
+      {
+        "sql": "WITH monthly_revenue AS ( SELECT strftime('%Y-%m', o.order_ts, '+3 hours') AS ay, SUM(oi.quantity * oi.unit_price - oi.discount_amount) AS ciro FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled' AND strftime('%Y-%m', o.order_ts, '+3 hours') IN ('2025-11', '2025-12') GROUP BY ay ) SELECT ROUND(100.0 * (MAX(CASE WHEN ay = '2025-12' THEN ciro ELSE 0 END) - MAX(CASE WHEN ay = '2025-11' THEN ciro ELSE 0 END)) / MAX(CASE WHEN ay = '2025-11' THEN ciro ELSE 0 END), 2) AS yuzde_degisim FROM monthly_revenue",
+        "error_kind": null,
+        "error": null
+      }
+    ],
+    "used_fallback_answer": false,
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "llm_calls": 2,
+    "input_tokens": 7973,
+    "output_tokens": 378,
+    "estimated_cost_usd": 0.0033369,
+    "total_seconds": 7.955668700044043,
+    "llm_seconds": 1.639918199973181,
+    "db_seconds": 0.003584899939596653
+  }
+]
