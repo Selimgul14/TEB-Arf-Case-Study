@@ -1,6 +1,6 @@
 # WP-08: Evaluation, failure analysis and report
 
-**Status:** in progress
+**Status:** done
 **Depends on:** WP-05, WP-06, WP-07 (all merged), a working `GEMINI_API_KEY`, and the real rate limits recorded in WP-03's hand-off notes
 **Wave:** 5
 **Estimated effort:** 2–3 hours of work, spread over the daily quota
@@ -167,7 +167,7 @@ Every number carries its run name. Before finishing, check each one against the 
 
 ## Hand-off notes
 
-_In progress. Done so far: preflight, both baselines (`dev-01`, `variant-01`) the fixes for E16 and E04, a full run on both databases with the new prompt, and the wording of E12, V4, E15 and E16. The default planning model is now `gemini-3.5-flash-lite`. Next: the final runs and the report._
+_Done. The final runs are `dev-final` (27/28 SQL, 12/12 behaviour) and `variant-final` (28/28, 12/12), both with the defaults in `nl2sql/config.py`. The report is `docs/degerlendirme-raporu.md`. What follows is in the order it happened._
 
 ### Quota
 
@@ -307,9 +307,33 @@ All changes are kept. The two rules of step 5 were made together, because they t
 
 ### Default planning model: `gemini-3.5-flash-lite`
 
-Changed in `nl2sql/config.py`, `.env.example` and `docs/architecture.md` (D14), with Selim's agreement. The reason is the quota, not accuracy: 20 requests a day for `gemini-helium` do not cover one run. Every run since `variant-01` already used this model through `NL2SQL_MODEL`, so its results hold for the new default. The two models were never compared on the same questions; the report has to say so.
+Changed in `nl2sql/config.py`, `.env.example` and `docs/architecture.md` (D14), with Selim's agreement. The reason is the quota, not accuracy: 20 requests a day for `gemini-helium` do not cover one run. Every run since `variant-01` already used this model through `NL2SQL_MODEL`, so its results hold for the new default. The comparison on the same questions came later, see Experiments below.
 
 The fallback default stays the same model and has no effect until `NL2SQL_MODEL` names another one. `gemini-helium` as the fallback was rejected: the switch is for the rest of the batch, so one long per-minute limit would move a batch to the model with 20 requests a day.
+
+### Final runs: `dev-final` and `variant-final`
+
+2026-12-26, after the quota reset, cache off, 40 questions each, 135 calls, no repairs. The prompt was not changed afterwards.
+
+- **One miss, E14 on dev** (`silent_guess`): right numbers, no word on refunds following the order's month. It was stated in the other five full runs. Not fixed: one in six, the rule is already in the prompt, and a change would have made the final runs describe another system.
+- **E21 on dev passes but should not.** It never says that 2025 was assumed; another assumption satisfied the check. Over all runs the year is missing in 2 of 18 answers to E04 and E21.
+- **V6 on dev has no year filter.** Right only because every dev order is from 2025: the same query returns 13 months on the variant. Found by running each run's queries on the other database, which costs no calls. E17 and E18 differ in that check too, correctly, because "today" is written into the query.
+- E12, V4, E15, E16 and E22 are worded as steps 2, 4 and 5 intended, on both databases.
+- E09 on the variant took 80 seconds because of slow replies, not retries.
+
+### Experiments
+
+On the variant, the same day and prompt as `variant-final`, one run per arm.
+
+| Run | Result | Note |
+|---|---|---|
+| `variant-helium` | 11 of 14 hard questions answered, all right | The daily quota ended after question 11: failed attempts (503) seem to count towards the 20. `variant-final` has the same 11 right. Model time 43.8 s against 2.2 s |
+| `variant-fewshot-4` | 28/28 | 25% fewer input tokens than the whole bank |
+| `variant-fewshot-none` | 25/28 | E13 lost to `iş kuralı` (left deleted customers' orders out of revenue), E14 and E16 to `belirsizlik politikası` |
+
+The default stays the whole bank: four examples were not measured on dev or on the behaviour questions, and tokens are free here.
+
+**Not run:** the same configuration twice (variance), and a higher thinking level. Both are in the report's next steps.
 
 ### Next hypotheses, not tried yet
 
