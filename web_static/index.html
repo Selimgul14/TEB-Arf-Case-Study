@@ -1,0 +1,57 @@
+<!doctype html>
+<!--
+  The page of the Kuzey Market assistant. It holds the fixed parts only: app.js builds each
+  question and reply, and style.css holds every visual rule. There is no inline script and
+  no inline style here, because the content security policy web.py sends would block both.
+-->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuzey Market Veri Asistanı</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+
+<header class="top">
+  <h1>Kuzey Market Veri Asistanı</h1>
+  <!-- app.js puts the database file and the model in front of this text. -->
+  <p class="facts" id="facts">yalnızca okuma</p>
+</header>
+
+<!-- Nothing between the tags, not even a line break: the first-run text below is shown by
+     the CSS rule .thread:empty + .intro, and a line break would be a text node. -->
+<main class="thread" id="thread" aria-live="polite"></main>
+
+<!-- First run: shown by CSS while the thread is empty. The script does nothing for it. -->
+<section class="intro">
+  <h2>Verilerle ilgili bir soru sorun</h2>
+  <p>Sorunuzu Türkçe yazın ya da aşağıdaki örneklerden birini seçin. Asistan veritabanında yalnızca okuma yapar.</p>
+</section>
+
+<div class="dock">
+  <!-- A click asks the question. The wording fits any database of this schema: no category,
+       city or product names. -->
+  <div class="chips" id="examples">
+    <button type="button">Mart ayında kaç sipariş verildi?</button>
+    <button type="button">Aylara göre net ciro nedir?</button>
+    <button type="button">En çok satan 5 ürün hangisi?</button>
+    <button type="button">En iyi müşterimiz kim?</button>
+    <button type="button">İptal edilen siparişleri sil.</button>
+    <button type="button">Müşterilerin e-posta adreslerini listele.</button>
+  </div>
+  <p class="notice" id="notice" hidden>
+    <span>Asistan bir netleştirme sorusu sordu. Yanıtınızı yazın ya da yeni bir soru için Vazgeç'e basın.</span>
+    <button type="button" id="cancel">Vazgeç</button>
+  </p>
+  <form class="composer" id="form">
+    <label class="sr-only" for="question">Sorunuz</label>
+    <input id="question" name="question" type="text" autocomplete="off" maxlength="1000" placeholder="Sorunuzu yazın…" autofocus>
+    <button type="submit">Sor</button>
+  </form>
+  <p class="note">Her soru tek başına yanıtlanır; önceki sorular hatırlanmaz.</p>
+</div>
+
+</body>
+</html>

@@ -39,4 +39,5 @@ A take-home case study for an AI Engineer position, due **Monday 28 December 202
 python -m pip install -r requirements.txt
 python -m pytest
 python ask.py --db ecommerce_dev.db --question "Mart ayında kaç sipariş verildi?"
+python web.py --db ecommerce_dev.db
 ```

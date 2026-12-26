@@ -69,3 +69,11 @@ CHAT_CONTEXT = "Kullanıcı: {question}\nAsistan: {clarification}\nKullanıcı: 
 
 # Logged as a warning, which the CLI shows on stderr.
 LLM_ERROR_LOG = "Dil modeli hatası (%s): %s"
+
+# The web interface.
+WEB_STARTED = "Arayüz hazır: {url}  (durdurmak için Ctrl+C)"
+WEB_PORT_IN_USE = "{port} numaralı port kullanılamıyor ({error}). --port ile başka bir port deneyin."
+WEB_BAD_REQUEST = "İstek anlaşılamadı. Sayfayı yenileyip tekrar deneyin."
+WEB_QUESTION_TOO_LONG = "Soru en fazla {limit} karakter olabilir."
+WEB_FORBIDDEN_HOST = "Bu arayüz yalnızca bu bilgisayardan, http://127.0.0.1 adresinden kullanılabilir."
+WEB_NOT_FOUND = "Sayfa bulunamadı."
