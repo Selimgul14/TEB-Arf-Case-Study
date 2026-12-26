@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-delegated: static HTML, CSS and JavaScript in `web_static/`, served by Python's standard-library `http.server` from `web.py`. No framework, no build step, no package manager. Chosen so that Selim can explain every line in the interview and so that the install stays at three Python packages. Specified in [docs/work-packages/WP-11-web-interface.md](docs/work-packages/WP-11-web-interface.md); not built yet.
+delegated: static HTML, CSS and JavaScript in `web_static/`, served by Python's standard-library `http.server` from `web.py`. No framework, no build step, no package manager. Chosen so that Selim can explain every line in the interview and so that the install stays at three Python packages. Specified in [docs/work-packages/WP-11-web-interface.md](docs/work-packages/WP-11-web-interface.md); built.
 
 ## Users
 

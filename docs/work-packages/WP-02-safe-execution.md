@@ -184,7 +184,7 @@ Name each test for the behaviour it proves. Use the fixtures from WP-01 (`dev_db
 
 **`tests/test_pii.py`**
 
-- `scrub_text` masks `kerem.yilmaz@example.com`, an address inside a sentence, two addresses in one string, and an address with Turkish letters in the local part.
+- `scrub_text` masks `ayse.ornek@example.com`, an address inside a sentence, two addresses in one string, and an address with Turkish letters in the local part.
 - Text with no address, and text containing `@` with no domain (`"3 @ 5 TL"`), is unchanged.
 - `scrub_rows` masks string cells, leaves numbers and `None` alone, and returns a new list.
 - `contains_email` finds an address nested in a list inside a dict.

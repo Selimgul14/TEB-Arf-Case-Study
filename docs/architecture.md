@@ -52,7 +52,7 @@ Every question ends in exactly one status. This table is the contract between th
 | `nl2sql/pii.py` | E-mail masking | WP-02 |
 | `nl2sql/llm.py` | `GeminiClient`: JSON output, throttle, retry, model fallback, token counts, optional disk cache | WP-03 |
 | `nl2sql/schema.py` | Reads the schema and value hints from the database at run time | WP-04 |
-| `nl2sql/schema_select.py` | Chooses the tables one question needs, without a model call. Used only when `NL2SQL_SCHEMA_MODE=selected` | WP-12, optional |
+| `nl2sql/schema_select.py` | Chooses the tables one question needs, without a model call. Would be used only when `NL2SQL_SCHEMA_MODE=selected` | WP-12, optional, not built |
 | `nl2sql/prompts.py` | The plan, repair and answer prompts | WP-04 |
 | `nl2sql/fewshot.py` | Example question–SQL pairs and their selection | WP-04 |
 | `nl2sql/formatting.py` | Turkish number formatting, result table text, fallback answer, number check | WP-05 |
@@ -99,7 +99,7 @@ Verified on the dev database; the evidence table is in [WP-02](work-packages/WP-
 | D17 | Gold SQL is executed live, on whichever database the harness is given | The same question set scores the dev database, the variant, and the graders' | Gold SQL must itself be correct; each query is hand-verified |
 | D18 | A generated variant database with planted edge cases | The only way to notice overfitting to the dev data before the hidden test does | An hour of generator code |
 | D19 | `results.json` carries exactly the five keys in the brief; diagnostics go to a separate file on request | An automated grader may validate the shape | Latency and cost are not visible in the main output |
-| D20 | The whole schema is sent for every question. Per-question table selection is an optional switch, built and measured in WP-12, and off by default | The six table sections are 9% of the planning prompt, so selection saves little and adds a way to drop a needed table. The hidden test is worth more than the tokens. The design note covers 200 tables, where selection becomes necessary | The bonus item is delivered as a measurement, not as the default behaviour |
+| D20 | The whole schema is sent for every question. Per-question table selection is specified in WP-12 as an optional switch and is not built | The six table sections are 9% of the planning prompt, so selection saves little and adds a way to drop a needed table. The hidden test is worth more than the tokens. The design note covers 200 tables, where selection becomes necessary | The bonus item is not delivered. The README says so |
 | D21 | Prompts are written in English with a Turkish glossary and Turkish examples; all output text is Turkish | Instructions are followed most reliably in English, while the glossary pins the business terms users actually type | Two languages in one prompt |
 | D22 | README, evaluation report and design note are in Turkish; code and comments in English | The brief and the graders are Turkish; English code is the working norm | None worth noting |
 | D23 | The web interface is a second front door to `Assistant`, served by the standard library's `http.server`. No framework, no new dependency, and no ability the command line lacks: it takes a question, never SQL | D1 again: one screen does not justify a framework and its execution model, and the page runs after the same three-package install | Server and page code that a UI framework would hide, and a plain look |
