@@ -18,7 +18,7 @@ Diğer belgeler: [değerlendirme raporu](docs/degerlendirme-raporu.md), [tasarı
 
 ## Kurulum
 
-Python 3.11 veya üstü gerekir. 3.12, 3.13 ve 3.14 ile denedim.
+Python 3.11 veya üstü gerekir. 3.12, 3.13 ve 3.14 ile denendi.
 
 1. Repoyu indirin.
 
@@ -120,7 +120,7 @@ NL2SQL_ANSWER_MODEL=gemini-3.5-flash-lite
 ```
 
 - **Süre.** Soru başına yaklaşık 8 saniye (`dev-final`, medyan). Çoğu bekleme: ücretsiz katmanın dakika sınırını aşmamak için iki çağrı arasında en az 4 saniye bırakıyorum. Gemini geçici hata verdiğinde program bekleyip yeniden dener; `variant-final`'da bir soru bu yüzden 80 saniye sürdü.
-- **Kota.** Bir soru yaklaşık 2 çağrı harcar. Google ücretsiz günlük sınırı yayımlamıyor. 25 Aralık'taki koşularda bu modelle 340'a yakın çağrı yaptım ve sınıra takılmadım. Güncel sınırınız [AI Studio](https://aistudio.google.com/rate-limit)'da görünür.
+- **Kota.** Bir soru yaklaşık 2 çağrı harcar. Google ücretsiz günlük sınırı yayımlamıyor. 25 Aralık'taki koşularda bu modele 340'a yakın çağrı yapıldı ve sınıra ulaşılmadı. Güncel sınırınız [AI Studio](https://aistudio.google.com/rate-limit)'da görünür.
 - **Kota biterse.** Program çökmez. Kalan sorular "Dil modeline şu anda ulaşılamıyor" cevabını alır, yazılmış cevaplar durur.
 - **Tekrarlanabilirlik.** Bu modeller temperature ayarını dikkate almıyor. Aynı soru iki koşuda farklı SQL ya da farklı cümle üretebilir.
 - **Ücretli anahtarla** beklemeyi kapatabilirsiniz: `NL2SQL_MIN_CALL_INTERVAL_S=0`.
@@ -176,7 +176,7 @@ Salt okuma ve e-posta kuralları prompt'a emanet değil. Modelin yazdığı SQL'
 | Süre, satır ve hücre sınırı | Uzun sorguları ve çok büyük sonuçları |
 | E-posta deseni | Ürün açıklaması gibi serbest metinde kalmış adresleri |
 
-Asıl sınır authorizer, çünkü kararı SQLite'ın kendi ayrıştırıcısı veriyor. Metne bakan bir filtre, bir ifadenin ne anlama geldiği konusunda veritabanıyla ters düşebilir. JOIN açığını testler sırasında buldum: `customers a FULL JOIN customers b USING (email)` sorgusu authorizer'a rağmen gerçek adres döndürüyordu.
+Asıl sınır authorizer, çünkü kararı SQLite'ın kendi ayrıştırıcısı veriyor. Metne bakan bir filtre, bir ifadenin ne anlama geldiği konusunda veritabanıyla ters düşebilir. JOIN açığı testler sırasında ortaya çıktı: `customers a FULL JOIN customers b USING (email)` sorgusu authorizer'a rağmen gerçek adres döndürüyordu.
 
 Web sayfası yalnızca `127.0.0.1` üzerinde çalışır, soru kabul eder ama SQL kabul etmez. Veritabanından gelen metin sayfaya HTML olarak girmez ve başka sitelerden gelen istekler reddedilir.
 
@@ -191,11 +191,11 @@ python -m pytest tests/test_guard.py tests/test_executor.py tests/test_pii.py -q
 | Soru başına iki LLM çağrısı | SQL, iki çağrının arasında denetlenip çalıştırılıyor; cümle gerçek satırlara bakarak yazılıyor | İki kat kota |
 | Üç eylemli JSON plan | Netleştirme ve ret, programın test edebildiği ayrı yollar oluyor | Modelin şemaya uyması gerek; uymayan yanıt hata sayılır |
 | Belirsizlikte önce varsayım, son çare soru | Toplu testte cevap verecek kimse yok; netleştirici soru cevabı kaybettirir | Kullanıcının kastetmediği bir yorum seçilebilir, bu yüzden varsayım cevapta yazıyor |
-| Standart SQLite sorgusu, kendi fonksiyonum yok | `results.json`'daki her sorgu herhangi bir SQLite'ta çalışır | Şehir adlarını temizleyen ifade 12 iç içe `replace` |
+| Standart SQLite sorgusu, özel fonksiyon yok | `results.json`'daki her sorgu herhangi bir SQLite'ta çalışır | Şehir adlarını temizleyen ifade 12 iç içe `replace` |
 | Değerler çalışma anında okunuyor | Gizli veritabanında kategori, şehir ve kuponlar farklı | Açılışta birkaç ek sorgu |
-| Tek model, `gemini-3.5-flash-lite` | Daha güçlü `gemini-helium` günde 20 ücretsiz istek veriyor, bir soru setine yetmiyor | Daha zor sorularda fark olabilir; 11 zor soruda ölçtüm, fark görmedim |
-| Şemanın tamamı her prompt'ta | Altı tablo prompt'un küçük bir bölümü; eleme gerekli bir tabloyu düşürebilir | 200 tabloda işe yaramaz, tasarım notunda anlattım |
-| Framework yok, web sayfasında da | Akışın her adımı okunabilir Python; kurulum üç paket | Yeniden deneme ve JSON işlerini kendim yazdım |
+| Tek model, `gemini-3.5-flash-lite` | Daha güçlü `gemini-helium` günde 20 ücretsiz istek veriyor, bir soru setine yetmiyor | Daha zor sorularda fark olabilir; 11 zor soruluk deneyde fark çıkmadı |
+| Şemanın tamamı her prompt'ta | Altı tablo prompt'un küçük bir bölümü; eleme gerekli bir tabloyu düşürebilir | 200 tabloda işe yaramaz, çözümü tasarım notunda |
+| Framework yok, web sayfasında da | Akışın her adımı okunabilir Python; kurulum üç paket | Yeniden deneme ve JSON işleri hazır gelmiyor, kodu bu repoda |
 
 ## Varsayımlar
 
@@ -218,7 +218,7 @@ Brief'in açık bıraktığı yerlerde bunları seçtim. Sonucu etkileyenleri as
 
 ## Değerlendirme özeti
 
-40 soruyu iki veritabanında sordum: şirketin verdiği ve gizli testi taklit etmek için ürettiğim, bilerek zorlaştırılmış ikinci bir veritabanı.
+40 soru iki veritabanında soruldu: şirketin verdiği ve gizli testi taklit etmek için üretilen, bilerek zorlaştırılmış ikinci bir veritabanı.
 
 | | `dev-final` | `variant-final` |
 |---|---|---|
@@ -260,8 +260,8 @@ Yöntem, hata analizi ve deneyler [değerlendirme raporunda](docs/degerlendirme-
 
 **Ölçüm**
 
-- Soru seti küçük, doğru SQL'leri de prompt'u da ben hazırladım. Aynı ayarlarla iki tam koşu yapmadığım için oynama payını bilmiyorum.
-- Python 3.11'i, macOS ve Linux kurulum adımlarını denemedim. Web sayfasını yalnızca Chromium tabanlı bir tarayıcıda denedim; JavaScript'i için otomatik tarayıcı testi yok.
+- Soru seti küçük; sorular, doğru SQL'ler ve prompt aynı elden çıktı. Aynı ayarlarla iki tam koşu yapılmadı, bu yüzden oynama payı bilinmiyor.
+- Python 3.11 ile macOS ve Linux kurulum adımları denenmedi. Web sayfası yalnızca Chromium tabanlı bir tarayıcıda denendi; JavaScript'i için otomatik tarayıcı testi yok.
 
 ## Yapay zekâ araçlarının kullanımı
 

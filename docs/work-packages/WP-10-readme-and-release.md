@@ -160,7 +160,7 @@ This took about 40 model calls.
 ### For Selim to decide
 
 - **The AI-usage paragraph is a draft.** It says that Claude Code wrote the code, tests and documents under your direction and ran the evaluations. Read it, and change it to what you want to state.
-- **First-person claims.** The README and the report say "denedim", "ölçtüm", "buldum". An agent did that work. Repeat the ones you want to defend, or change the wording.
+- **First-person claims (settled 2026-12-28).** The README and the report said "denedim", "ölçtüm", "buldum" about work an agent did. Selim chose to change the wording: hands-on work is told neutrally, choices and opinions stay in first person. No number changed.
 - **Access.** The repository is private. Add the graders as collaborators, or make it public. The README's clone address works for them only after a push.
 - **Agent documents.** Keep `CLAUDE.md`, `PRODUCT.md` and `docs/work-packages/`, or remove them. The README links to `docs/architecture.md` and mentions `docs/work-packages/`, so removing them means editing it.
 - **The brief PDF** is git-ignored and should stay out if the repository becomes public.
